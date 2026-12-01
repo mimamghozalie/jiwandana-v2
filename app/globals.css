@@ -153,15 +153,15 @@ dialog::backdrop {
     box-shadow: 0 0 28px rgba(201, 162, 39, 0.85), 0 0 12px rgba(16, 185, 129, 0.45);
   }
   50% {
-    opacity: 0.42;
-    transform: scale(0.985);
+    opacity: 0.52;
+    transform: scale(0.99);
     box-shadow: 0 0 6px rgba(201, 162, 39, 0.2);
   }
 }
 
 .race-result-blink {
   @media (prefers-reduced-motion: no-preference) {
-    animation: raceResultBlink 1.3s ease-in-out infinite;
+    animation: raceResultBlink 2.8s ease-in-out infinite;
   }
 }
 

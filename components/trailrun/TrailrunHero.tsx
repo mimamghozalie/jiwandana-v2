@@ -48,7 +48,10 @@ export default function TrailrunHero({ isOpen = true }: TrailrunHeroProps) {
             className="race-result-blink relative px-8 py-4 bg-gradient-to-r from-[#ffd56b] via-[#C9A227] to-[#ffd56b] hover:from-amber-300 hover:to-[#C9A227] text-[#0d1c32] font-black text-xs sm:text-sm uppercase tracking-wider rounded-xl transition-transform active:scale-95 flex items-center gap-2.5 cursor-pointer border-2 border-white/60"
           >
             <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-600 opacity-85" />
+              <span
+                className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-600 opacity-75"
+                style={{ animationDuration: '2.4s' }}
+              />
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-700" />
             </span>
             <Trophy className="w-4 h-4 text-[#0d1c32]" />

@@ -172,7 +172,7 @@ export default function ModalCariRaceResult({ isOpen, onClose }: ModalCariRaceRe
             <span>Official PATAS 2026</span>
           </div>
           <h2 id={titleId} className="text-lg sm:text-xl font-bold text-white font-sans tracking-tight">
-            Cari Race Result &amp; Piagam
+            Race Result PATAS 2026
           </h2>
           <p className="text-xs text-slate-400 font-sans leading-relaxed">
             Masukkan Nomor BIB atau Nama Lengkap Anda untuk melihat catatan waktu &amp; mengunduh piagam.
@@ -287,11 +287,10 @@ export default function ModalCariRaceResult({ isOpen, onClose }: ModalCariRaceRe
                           {item.no_bib}
                         </span>
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${
-                            item.kategori === '12K'
-                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                              : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          }`}
+                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold ${item.kategori === '12K'
+                            ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                            : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                            }`}
                         >
                           {item.kategori}
                         </span>
@@ -326,7 +325,7 @@ export default function ModalCariRaceResult({ isOpen, onClose }: ModalCariRaceRe
                     </div>
 
                     <div className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-[#C9A227]/15 group-hover:bg-[#C9A227] text-[#ffd56b] group-hover:text-[#0d1c32] text-[11px] font-bold transition-all">
-                      <span className="hidden sm:inline">Piagam</span>
+                      <span className="hidden sm:inline">Race Result</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </div>
                   </div>
