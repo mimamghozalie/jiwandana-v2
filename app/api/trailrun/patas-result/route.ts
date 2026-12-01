@@ -26,11 +26,143 @@ function parseTimeToMs(timeStr: string): number {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    const searchQuery = searchParams.get('search') || '';
     const rawBib =
       searchParams.get('no_bib') ||
       searchParams.get('bib') ||
       searchParams.get('q') ||
       '';
+
+    const supabase = getSupabaseServiceClient();
+
+    // Mode 1: Pencarian daftar peserta berdasarkan BIB atau Nama (?search=...)
+    if (searchQuery && searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+
+      const [resultAllRes, regAllRes] = await Promise.all([
+        supabase
+          .from('patas_time_result')
+          .select('id, no_bib, nama, kategori, time, status, gender, rank, gender_rank'),
+        supabase
+          .from('trailrun_registrations')
+          .select('id, nama, nama_bib, no_bib, kategori, jenis_kelamin')
+          .not('no_bib', 'is', null),
+      ]);
+
+      if (resultAllRes.error) {
+        console.error('[API Patas Result Search] Error:', resultAllRes.error);
+        return NextResponse.json(
+          { success: false, message: 'Gagal mencari data hasil lomba.' },
+          { status: 500 }
+        );
+      }
+
+      const allResults = resultAllRes.data || [];
+      const regMap = new Map<string, any>();
+      (regAllRes.data || []).forEach((reg) => {
+        const key = (reg.no_bib || '').trim().toUpperCase();
+        if (key) regMap.set(key, reg);
+      });
+
+      // Hitung fallback rank & gender_rank bila ada baris yang rank-nya masih null
+      const categoryFinishersMap: Record<string, any[]> = { '7K': [], '12K': [] };
+      allResults.forEach((r) => {
+        const cat = (r.kategori || '').toUpperCase().includes('12') ? '12K' : '7K';
+        if (r.status === 'Finished' && r.time && r.time.trim()) {
+          categoryFinishersMap[cat].push({
+            no_bib_clean: (r.no_bib || '').trim().toUpperCase(),
+            isFemale:
+              (r.no_bib || '').trim().toUpperCase().startsWith('F-') ||
+              (r.gender || '').toLowerCase().includes('perempuan'),
+            ms: parseTimeToMs(r.time),
+          });
+        }
+      });
+
+      Object.values(categoryFinishersMap).forEach((arr) =>
+        arr.sort((a, b) => a.ms - b.ms || a.no_bib_clean.localeCompare(b.no_bib_clean))
+      );
+
+      const matchedItems: any[] = [];
+      const seenBibs = new Set<string>();
+
+      allResults.forEach((r) => {
+        const cleanBib = (r.no_bib || '').trim().toUpperCase();
+        if (!cleanBib) return;
+        const reg = regMap.get(cleanBib);
+        const nama = (reg?.nama || r.nama || '').trim();
+        const namaBib = (reg?.nama_bib || nama).trim();
+
+        const isMatch =
+          cleanBib.toLowerCase().includes(q) ||
+          nama.toLowerCase().includes(q) ||
+          namaBib.toLowerCase().includes(q);
+
+        if (!isMatch) return;
+        seenBibs.add(cleanBib);
+
+        const cat = (r.kategori || reg?.kategori || '12K').toUpperCase().includes('12')
+          ? '12K'
+          : '7K';
+        const isFemale =
+          cleanBib.startsWith('F-') ||
+          (r.gender || '').toLowerCase().includes('perempuan') ||
+          (reg?.jenis_kelamin || '').toLowerCase().includes('perempuan');
+        const isFinisher = r.status === 'Finished' && Boolean(r.time && r.time.trim());
+
+        let rank = typeof r.rank === 'number' && r.rank > 0 ? r.rank : null;
+        let genderRank =
+          typeof r.gender_rank === 'number' && r.gender_rank > 0 ? r.gender_rank : null;
+
+        if (isFinisher && (!rank || !genderRank)) {
+          const catList = categoryFinishersMap[cat] || [];
+          if (!rank) {
+            const idx = catList.findIndex((x) => x.no_bib_clean === cleanBib);
+            if (idx !== -1) rank = idx + 1;
+          }
+          if (!genderRank) {
+            const gList = catList.filter((x) => x.isFemale === isFemale);
+            const gIdx = gList.findIndex((x) => x.no_bib_clean === cleanBib);
+            if (gIdx !== -1) genderRank = gIdx + 1;
+          }
+        }
+
+        matchedItems.push({
+          id: r.id,
+          no_bib: cleanBib,
+          nama,
+          nama_bib: namaBib,
+          kategori: cat,
+          gender: isFemale ? 'Perempuan' : 'Laki-laki',
+          time: r.time ? r.time.trim() : null,
+          status: r.status || 'Tidak Finish',
+          is_finisher: isFinisher,
+          rank,
+          gender_rank: genderRank,
+        });
+      });
+
+      // Urutkan hasil: exact BIB dulu -> BIB prefix -> nama match -> finisher dulu -> rank tercepat
+      matchedItems.sort((a, b) => {
+        const aExact = a.no_bib.toLowerCase() === q ? 0 : 1;
+        const bExact = b.no_bib.toLowerCase() === q ? 0 : 1;
+        if (aExact !== bExact) return aExact - bExact;
+
+        const aBibMatch = a.no_bib.toLowerCase().includes(q) ? 0 : 1;
+        const bBibMatch = b.no_bib.toLowerCase().includes(q) ? 0 : 1;
+        if (aBibMatch !== bBibMatch) return aBibMatch - bBibMatch;
+
+        if (a.is_finisher !== b.is_finisher) return a.is_finisher ? -1 : 1;
+        if (a.rank && b.rank) return a.rank - b.rank;
+        return a.nama.localeCompare(b.nama, 'id');
+      });
+
+      return NextResponse.json({
+        success: true,
+        total: matchedItems.length,
+        data: matchedItems.slice(0, 25),
+      });
+    }
 
     if (!rawBib || !rawBib.trim()) {
       return NextResponse.json(
@@ -43,7 +175,6 @@ export async function GET(request: NextRequest) {
     }
 
     const cleanBib = rawBib.trim().toUpperCase();
-    const supabase = getSupabaseServiceClient();
 
     // 1. Ambil seluruh rows dari patas_time_result & data registrasi terkait secara paralel
     const [resultAllRes, regRes] = await Promise.all([

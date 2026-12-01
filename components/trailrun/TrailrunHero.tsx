@@ -1,11 +1,17 @@
+'use client';
+
 import Link from 'next/link';
-import React from 'react';
+import React, { useState } from 'react';
+import { Trophy } from 'lucide-react';
+import ModalCariRaceResult from './ModalCariRaceResult';
 
 interface TrailrunHeroProps {
   isOpen?: boolean;
 }
 
 export default function TrailrunHero({ isOpen = true }: TrailrunHeroProps) {
+  const [showResultModal, setShowResultModal] = useState(false);
+
   return (
     <section className="relative w-full h-[100dvh] min-h-[640px] flex items-center justify-center pt-20">
       {/* Hero Content */}
@@ -35,25 +41,44 @@ export default function TrailrunHero({ isOpen = true }: TrailrunHeroProps) {
 
         {/* CTA Button */}
         <div className="pt-2 flex flex-wrap justify-center gap-3">
+          {/* Tombol Race Result dengan animasi hidup-mati */}
+          <button
+            type="button"
+            onClick={() => setShowResultModal(true)}
+            className="race-result-blink relative px-8 py-4 bg-gradient-to-r from-[#ffd56b] via-[#C9A227] to-[#ffd56b] hover:from-amber-300 hover:to-[#C9A227] text-[#0d1c32] font-black text-xs sm:text-sm uppercase tracking-wider rounded-xl transition-transform active:scale-95 flex items-center gap-2.5 cursor-pointer border-2 border-white/60"
+          >
+            <span className="relative flex h-2.5 w-2.5">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-600 opacity-85" />
+              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-700" />
+            </span>
+            <Trophy className="w-4 h-4 text-[#0d1c32]" />
+            <span>Race Result</span>
+          </button>
+
           <a
             href="https://drive.google.com/file/d/1Nhr1qO6XzFB80JNlURgBNxZf2zegBmlA/view?usp=sharing"
-            target='_blank'
+            target="_blank"
+            rel="noopener noreferrer"
             className="px-8 py-4 bg-[#C9A227] hover:bg-[#b08d20] text-[#0d1c32] font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-xl transition-all transform active:scale-95 shadow-[0_4px_24px_rgba(201,162,39,0.6)] flex items-center gap-2 cursor-pointer"
           >
-            <span>Waiver & Surat ijin ortu</span>
+            <span>Waiver &amp; Surat ijin ortu</span>
           </a>
-        </div>
-        <div className="pt-2 flex flex-wrap justify-center gap-3">
-          <Link href="/trailrun/all-peserta"
-            className="px-8 py-4 bg-[#C9A227] hover:bg-[#b08d20] text-[#0d1c32] font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-xl transition-all transform active:scale-95 shadow-[0_4px_24px_rgba(201,162,39,0.6)] flex items-center gap-2 cursor-pointer"
+
+          <Link
+            href="/trailrun/all-peserta"
+            className="px-8 py-4 bg-white/10 hover:bg-white/20 backdrop-blur-md text-white border border-white/25 font-extrabold text-xs sm:text-sm uppercase tracking-wider rounded-xl transition-all transform active:scale-95 shadow-lg flex items-center gap-2 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-lg">
-              person
-            </span>
+            <span className="material-symbols-outlined text-lg">person</span>
             <span>Cek Peserta</span>
           </Link>
         </div>
       </div>
+
+      {/* Modal Pencarian Race Result berdasarkan BIB atau Nama */}
+      <ModalCariRaceResult
+        isOpen={showResultModal}
+        onClose={() => setShowResultModal(false)}
+      />
 
       {/* Scroll Down Indicator */}
       <a
