@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { User, Users, RefreshCw, Trash2, Printer, Zap, BarChart3, ShieldCheck, ClipboardCheck } from 'lucide-react';
+import { User, Users, RefreshCw, Trash2, Printer, Zap, BarChart3, ShieldCheck, ClipboardCheck, Timer } from 'lucide-react';
 
 interface TrailrunSubNavProps {
   individuCount: number;
@@ -32,6 +32,7 @@ export default function TrailrunSubNav({
   const isStats = pathname.includes('/trailrun/stats');
   const isBpjs = pathname.includes('/trailrun/bpjs');
   const isAllPesertaRpc = pathname.includes('/trailrun/all-peserta');
+  const isPatasResult = pathname.includes('/trailrun/patas-result');
 
   return (
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
@@ -108,6 +109,17 @@ export default function TrailrunSubNav({
         >
           <ClipboardCheck className="w-4 h-4 text-current" />
           <span>Verifikasi RPC (Semua Peserta)</span>
+        </Link>
+
+        <Link
+          href="/admin/trailrun/patas-result"
+          className={`flex items-center gap-2.5 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all ${isPatasResult
+              ? 'bg-cyan-500 text-slate-950 shadow-md font-extrabold'
+              : 'text-slate-400 hover:text-white hover:bg-white/5'
+            }`}
+        >
+          <Timer className="w-4 h-4 text-current" />
+          <span>Time Result PATAS</span>
         </Link>
       </div>
 
