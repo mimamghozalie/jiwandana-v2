@@ -10,8 +10,10 @@ import {
   RefreshCw,
   CheckCircle2,
   Clock,
+  Timer,
 } from 'lucide-react';
 import PiagamCanvasCard from '@/components/trailrun/PiagamCanvasCard';
+import { evaluatePatasCot } from '@/lib/patasResultHelper';
 
 interface PatasResultData {
   id: string | number;
@@ -177,6 +179,99 @@ export default function PatasResultClient() {
                   {participant.nama}
                 </div>
               </div>
+
+              {/* Field 4: Time Result & Kategori Batas Waktu COT (5 JAM / 8 JAM) + Selisih Waktu */}
+              {(() => {
+                const cot = evaluatePatasCot(
+                  participant.kategori,
+                  participant.time,
+                  participant.status
+                );
+                const isOverCot = cot.state === 'over_cot';
+                const isWithinCot = cot.state === 'within_cot';
+
+                return (
+                  <div className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    {/* Kolom Kiri: Time Result */}
+                    <div className="bg-slate-50 border border-black/10 rounded-2xl p-4 space-y-1">
+                      <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <Timer className="w-3.5 h-3.5 text-[#C9A227]" />
+                        <span>Time Result</span>
+                      </div>
+                      <div className="text-2xl font-black font-mono tabular-nums text-slate-900">
+                        {participant.time || '-'}
+                      </div>
+                      <div className="text-[11px] text-slate-500 font-medium">
+                        Status:{' '}
+                        <span className="font-bold text-slate-700">
+                          {isOverCot && participant.time ? 'COT (Over COT)' : participant.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Kolom Kanan: Kategori 5 JAM / 8 JAM + Status COT & Selisih */}
+                    <div
+                      className={`rounded-2xl p-4 border space-y-1.5 ${
+                        isOverCot
+                          ? 'bg-rose-50/70 border-rose-200'
+                          : isWithinCot
+                          ? 'bg-emerald-50/70 border-emerald-200'
+                          : 'bg-slate-50 border-black/10'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="text-[10px] uppercase font-bold tracking-wider text-slate-500 flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-[#C9A227]" />
+                          <span>Kategori COT</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded-md bg-white border border-black/10 text-[10px] font-extrabold font-mono text-slate-800">
+                          {cot.cotLabel}
+                        </span>
+                      </div>
+
+                      <div className="flex items-baseline justify-between gap-2 flex-wrap">
+                        <span
+                          className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-extrabold tracking-wide ${
+                            isOverCot
+                              ? 'bg-rose-600 text-white'
+                              : isWithinCot
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-slate-600 text-white'
+                          }`}
+                        >
+                          {cot.statusBadge}
+                        </span>
+
+                        {cot.diffTime && (
+                          <span
+                            className={`text-lg sm:text-xl font-black font-mono tabular-nums ${
+                              isOverCot
+                                ? 'text-rose-700'
+                                : isWithinCot
+                                ? 'text-emerald-700'
+                                : 'text-slate-700'
+                            }`}
+                          >
+                            {cot.diffTime}
+                          </span>
+                        )}
+                      </div>
+
+                      <p
+                        className={`text-[11px] font-medium leading-snug ${
+                          isOverCot
+                            ? 'text-rose-800'
+                            : isWithinCot
+                            ? 'text-emerald-800'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        {cot.description}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
 
               {/* Field 5: Piagam Penghargaan Resmi (Pengganti Ukuran Jersey) */}
               <div className="pt-5">

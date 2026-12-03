@@ -309,19 +309,6 @@ export default function PiagamCanvasCard({
             <Download className="w-3.5 h-3.5" />
             <span>Download Piagam (PNG)</span>
           </button>
-
-          {canShareFiles && (
-            <button
-              type="button"
-              onClick={handleShareSave}
-              disabled={!renderedBlob || isRendering}
-              className="px-3.5 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 text-xs font-bold inline-flex items-center justify-center gap-1.5 shadow-sm transition-all cursor-pointer disabled:opacity-50"
-              title="Simpan ke Galeri / Bagikan lewat menu HP"
-            >
-              <Share2 className="w-3.5 h-3.5" />
-              <span>Simpan / Share</span>
-            </button>
-          )}
         </div>
       </div>
 
