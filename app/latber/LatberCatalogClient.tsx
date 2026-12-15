@@ -1,0 +1,203 @@
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Calendar, MapPin, ArrowRight, RefreshCw, AlertCircle, Users, Shirt } from 'lucide-react';
+import { formatRupiah } from '@/lib/latberPricing';
+
+interface LatberCatalogItem {
+  id: string;
+  slug: string;
+  title: string;
+  description: string | null;
+  event_date: string | null;
+  location: string | null;
+  banner_url: string | null;
+  starting_price: number;
+  payment_mode: string;
+  quota: {
+    remaining_latber: number | null;
+    remaining_jersey: number | null;
+    latber_full: boolean;
+    jersey_full: boolean;
+  };
+  registration_status: {
+    isOpen: boolean;
+    reason?: string;
+  };
+}
+
+export default function LatberCatalogClient() {
+  const [events, setEvents] = useState<LatberCatalogItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const load = async () => {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/latber', { cache: 'no-store' });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || 'Gagal memuat daftar Latber.');
+        }
+        setEvents(json.data || []);
+      } catch (err: any) {
+        setErrorMsg(err.message || 'Terjadi kesalahan saat memuat data.');
+      } finally {
+        setLoading(false);
+      }
+    };
+    load();
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#f8f8f8] text-slate-900 font-sans pt-28 sm:pt-32 pb-20 px-4 sm:px-6">
+      <div className="max-w-5xl mx-auto space-y-10">
+        {/* Hero */}
+        <div className="text-center space-y-3 max-w-2xl mx-auto">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#C9A227]/15 border border-[#C9A227]/30 text-[#9c7811] text-[11px] font-extrabold uppercase tracking-widest">
+            Jiwandana Latber Series
+          </div>
+          <h1 className="font-sans text-3xl sm:text-4xl font-black tracking-tight text-slate-900">
+            Info Latber
+          </h1>
+          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+            Pilih seri Latihan Bersama yang sedang dibuka. Tersedia paket Latber, Jersey Only, bundling Latber + Jersey, serta pendaftaran komunitas minimal 5 peserta melalui Excel.
+          </p>
+        </div>
+
+        {/* Loading */}
+        {loading && (
+          <div className="py-16 flex flex-col items-center gap-3 text-slate-500">
+            <RefreshCw className="w-7 h-7 text-[#C9A227] animate-spin" />
+            <span className="text-xs font-semibold">Memuat jadwal Latber...</span>
+          </div>
+        )}
+
+        {/* Error */}
+        {!loading && errorMsg && (
+          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 text-xs text-amber-900 flex items-start gap-2.5">
+            <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+            <span>{errorMsg}</span>
+          </div>
+        )}
+
+        {/* Empty */}
+        {!loading && !errorMsg && events.length === 0 && (
+          <div className="rounded-3xl bg-white border border-black/10 p-12 text-center space-y-2 shadow-sm">
+            <p className="text-base font-bold text-slate-900">Belum Ada Seri Latber Aktif</p>
+            <p className="text-xs text-slate-500">Pantau terus halaman ini untuk jadwal Latber berikutnya.</p>
+          </div>
+        )}
+
+        {/* Grid Events */}
+        {!loading && !errorMsg && events.length > 0 && (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {events.map((ev) => (
+              <div
+                key={ev.id}
+                className="rounded-3xl bg-white border border-black/10 overflow-hidden shadow-md hover:shadow-xl transition-all flex flex-col"
+              >
+                {ev.banner_url ? (
+                  <div className="relative h-48 bg-slate-200 overflow-hidden">
+                    <img src={ev.banner_url} alt={ev.title} className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="h-32 bg-gradient-to-br from-[#0d1c32] via-[#152b4a] to-[#0d1c32] p-6 flex items-end justify-between">
+                    <span className="text-xs font-extrabold uppercase tracking-widest text-[#ffd56b]">
+                      Latber Series
+                    </span>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${ev.registration_status.isOpen
+                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+                          : 'bg-white/10 text-slate-300 border border-white/20'
+                        }`}
+                    >
+                      {ev.registration_status.isOpen ? 'Pendaftaran Dibuka' : 'Ditutup'}
+                    </span>
+                  </div>
+                )}
+
+                <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
+                  <div className="space-y-3">
+                    <h2 className="font-sans text-xl font-black text-slate-900">{ev.title}</h2>
+                    {ev.description && (
+                      <p className="text-xs text-slate-600 line-clamp-3 leading-relaxed">
+                        {ev.description}
+                      </p>
+                    )}
+
+                    <div className="space-y-1.5 text-xs text-slate-600">
+                      <div className="flex items-center gap-2">
+                        <Calendar className="w-4 h-4 text-[#C9A227] shrink-0" />
+                        <span>
+                          {ev.event_date
+                            ? new Date(ev.event_date).toLocaleDateString('id-ID', {
+                              weekday: 'long',
+                              day: 'numeric',
+                              month: 'long',
+                              year: 'numeric',
+                            })
+                            : 'Tanggal segera diumumkan'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <MapPin className="w-4 h-4 text-[#C9A227] shrink-0" />
+                        <span>{ev.location || 'Lokasi segera diumumkan'}</span>
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-semibold">
+                      {ev.quota.remaining_latber !== null && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                          <Users className="w-3.5 h-3.5 text-[#C9A227]" />
+                          <span>
+                            {ev.quota.latber_full
+                              ? 'Kuota Latber Penuh'
+                              : `Sisa ${ev.quota.remaining_latber} slot Latber`}
+                          </span>
+                        </span>
+                      )}
+                      {ev.quota.remaining_jersey !== null && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">
+                          <Shirt className="w-3.5 h-3.5 text-[#C9A227]" />
+                          <span>
+                            {ev.quota.jersey_full
+                              ? 'Kuota Jersey Penuh'
+                              : `Sisa ${ev.quota.remaining_jersey} pcs Jersey`}
+                          </span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-black/5 flex items-center justify-between gap-3">
+                    <div>
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-slate-500 block">
+                        Mulai dari
+                      </span>
+                      <span className="text-lg font-black font-mono text-[#9c7811]">
+                        {ev.payment_mode === 'free' || ev.starting_price === 0
+                          ? 'GRATIS'
+                          : formatRupiah(ev.starting_price)}
+                      </span>
+                    </div>
+
+                    <Link
+                      href={`/latber/${ev.slug}`}
+                      className="px-5 py-2.5 rounded-xl bg-[#0d1c32] hover:bg-slate-800 text-[#ffd56b] border border-[#C9A227] text-xs font-extrabold inline-flex items-center gap-2 transition-all"
+                    >
+                      <span>{ev.registration_status.isOpen ? 'Daftar Sekarang' : 'Lihat Detail'}</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

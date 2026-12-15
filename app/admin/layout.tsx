@@ -19,6 +19,7 @@ import {
   Swords,
   ChevronRight,
   LogOut,
+  Activity,
 } from 'lucide-react';
 
 export default function AdminLayout({
@@ -33,6 +34,7 @@ export default function AdminLayout({
     { name: 'Ringkasan CMS', href: '/admin', icon: LayoutDashboard },
     { name: 'Kejuaraan Silat', href: '/admin/silat', icon: Swords },
     { name: 'Peserta Trailrun', href: '/admin/trailrun', icon: Trophy },
+    { name: 'Kelola Latber', href: '/admin/latber', icon: Activity },
     { name: 'Kelola Event', href: '/admin/events', icon: Calendar },
     { name: 'Kelola Portofolio', href: '/admin/portofolio', icon: ImageIcon },
     { name: 'Inbox Booking', href: '/admin/bookings', icon: Inbox },
@@ -46,6 +48,8 @@ export default function AdminLayout({
       ? 'Kejuaraan Silat'
       : pathname.includes('/trailrun')
       ? 'Peserta Trailrun'
+      : pathname.includes('/latber')
+      ? 'Kelola Latber'
       : pathname.includes('/events')
       ? 'Kelola Event'
       : pathname.includes('/portofolio')
@@ -122,6 +126,8 @@ export default function AdminLayout({
                   ? pathname.startsWith('/admin/silat')
                   : item.href === '/admin/trailrun'
                   ? pathname.startsWith('/admin/trailrun')
+                  : item.href === '/admin/latber'
+                  ? pathname.startsWith('/admin/latber')
                   : pathname === item.href;
               return (
                 <Link

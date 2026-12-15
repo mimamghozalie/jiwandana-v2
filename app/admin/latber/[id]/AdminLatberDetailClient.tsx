@@ -1,0 +1,1029 @@
+'use client';
+
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import Link from 'next/link';
+import {
+  ArrowLeft,
+  Save,
+  RefreshCw,
+  ExternalLink,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Settings,
+  DollarSign,
+  Users,
+  Shirt,
+  Eye,
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+} from 'lucide-react';
+import {
+  type LatberEventRecord,
+  type LatberPricingRule,
+  type LatberRegistrationType,
+  type LatberJerseySize,
+  type LatberJerseyType,
+  calculateLatberItemPrice,
+  calculateLatberOrderTotals,
+  formatRupiah,
+  getLatberRuleLabel,
+  normalizeWhatsapp,
+} from '@/lib/latberPricing';
+
+interface AdminLatberDetailClientProps {
+  eventId: string;
+}
+
+type TabKey = 'info' | 'pricing' | 'registrations';
+
+export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailClientProps) {
+  const [activeTab, setActiveTab] = useState<TabKey>('info');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+
+  const [event, setEvent] = useState<LatberEventRecord | null>(null);
+  const [rules, setRules] = useState<LatberPricingRule[]>([]);
+
+  // Data pendaftar
+  const [payments, setPayments] = useState<any[]>([]);
+  const [registrations, setRegistrations] = useState<any[]>([]);
+  const [jerseySummary, setJerseySummary] = useState<{ total_paid: number; matrix: Record<string, Record<string, number>> }>({
+    total_paid: 0,
+    matrix: {},
+  });
+  const [loadingRegs, setLoadingRegs] = useState(false);
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [modeFilter, setModeFilter] = useState('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [expandedPaymentIds, setExpandedPaymentIds] = useState<Set<string>>(new Set());
+
+  // Kalkulator simulasi harga di tab pricing
+  const [simMode, setSimMode] = useState<'individu' | 'bulk'>('individu');
+  const [simRegType, setSimRegType] = useState<LatberRegistrationType>('latber_jersey');
+  const [simJerseyType, setSimJerseyType] = useState<LatberJerseyType>('short_sleeve');
+  const [simJerseySize, setSimJerseySize] = useState<LatberJerseySize>('L');
+
+  const showToast = (type: 'success' | 'error', text: string) => {
+    setToast({ type, text });
+    window.setTimeout(() => setToast(null), 4000);
+  };
+
+  const fetchDetail = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/admin/latber/${eventId}`, { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message);
+      setEvent(json.data.event);
+      setRules(json.data.rules || []);
+    } catch (err: any) {
+      showToast('error', err.message || 'Gagal memuat detail event.');
+    } finally {
+      setLoading(false);
+    }
+  }, [eventId]);
+
+  const fetchRegistrations = useCallback(async () => {
+    setLoadingRegs(true);
+    try {
+      const res = await fetch(`/api/admin/latber/${eventId}/registrations`, { cache: 'no-store' });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message);
+      setPayments(json.data.payments || []);
+      setRegistrations(json.data.registrations || []);
+      setJerseySummary(json.data.jersey_summary || { total_paid: 0, matrix: {} });
+    } catch (err: any) {
+      showToast('error', err.message || 'Gagal memuat data pendaftar.');
+    } finally {
+      setLoadingRegs(false);
+    }
+  }, [eventId]);
+
+  useEffect(() => {
+    fetchDetail();
+    fetchRegistrations();
+  }, [fetchDetail, fetchRegistrations]);
+
+  const handleSaveEvent = async () => {
+    if (!event) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/latber/${eventId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message);
+      setEvent(json.data.event);
+      showToast('success', 'Informasi event berhasil disimpan.');
+    } catch (err: any) {
+      showToast('error', err.message || 'Gagal menyimpan info event.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleSaveRules = async () => {
+    if (!event) return;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/admin/latber/${eventId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ event: { admin_fee: event.admin_fee }, rules }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message);
+      setEvent(json.data.event);
+      setRules(json.data.rules || []);
+      showToast('success', 'Aturan biaya dinamis berhasil diperbarui.');
+    } catch (err: any) {
+      showToast('error', err.message || 'Gagal menyimpan aturan biaya.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateRule = (ruleType: string, itemKey: string, patch: Partial<LatberPricingRule>) => {
+    setRules((prev) =>
+      prev.map((r) =>
+        r.rule_type === ruleType && r.item_key === itemKey ? { ...r, ...patch } : r
+      )
+    );
+  };
+
+  const handleUpdatePaymentStatus = async (paymentId: string, status: 'paid' | 'rejected') => {
+    let rejectionReason = '';
+    if (status === 'rejected') {
+      const input = window.prompt('Masukkan alasan penolakan bukti transfer (akan dilihat peserta):', 'Bukti transfer kurang jelas / nominal belum sesuai.');
+      if (input === null) return;
+      rejectionReason = input;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/latber/${eventId}/registrations`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ payment_id: paymentId, status, rejection_reason: rejectionReason }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message);
+      showToast('success', json.message);
+      fetchRegistrations();
+    } catch (err: any) {
+      showToast('error', err.message || 'Gagal memperbarui status.');
+    }
+  };
+
+  const simCalc = useMemo(() => {
+    const item = calculateLatberItemPrice(rules, {
+      registrasi_type: simRegType,
+      jersey_type: simRegType === 'latber' ? null : simJerseyType,
+      ukuran_jersey: simRegType === 'latber' ? null : simJerseySize,
+    });
+    const order = calculateLatberOrderTotals({
+      mode: simMode,
+      eventPaymentMode: event?.payment_mode || 'manual_transfer',
+      eventAdminFee: event?.admin_fee || 0,
+      itemsTotal: item.total_amount,
+    });
+    return { item, order };
+  }, [rules, simRegType, simJerseyType, simJerseySize, simMode, event]);
+
+  const filteredPayments = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return payments.filter((p) => {
+      if (statusFilter !== 'all' && p.status !== statusFilter) return false;
+      if (modeFilter !== 'all' && p.registration_mode !== modeFilter) return false;
+      if (!q) return true;
+      const members = registrations.filter((r) => r.payment_id === p.id);
+      return (
+        String(p.order_id || '').toLowerCase().includes(q) ||
+        String(p.community_name || '').toLowerCase().includes(q) ||
+        String(p.pic_name || '').toLowerCase().includes(q) ||
+        members.some(
+          (m) =>
+            String(m.nama_lengkap || '').toLowerCase().includes(q) ||
+            String(m.no_whatsapp || '').toLowerCase().includes(q)
+        )
+      );
+    });
+  }, [payments, registrations, statusFilter, modeFilter, searchQuery]);
+
+  const toggleExpand = (id: string) => {
+    setExpandedPaymentIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const toLocalDateTimeInput = (iso: string | null) => {
+    if (!iso) return '';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '';
+    const offset = d.getTimezoneOffset() * 60000;
+    return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+  };
+
+  if (loading) {
+    return (
+      <div className="p-16 flex items-center justify-center gap-2 text-slate-400 text-sm">
+        <RefreshCw className="w-5 h-5 text-[#e9c176] animate-spin" />
+        <span>Memuat pengaturan Latber...</span>
+      </div>
+    );
+  }
+
+  if (!event) {
+    return (
+      <div className="p-12 text-center space-y-3">
+        <AlertTriangle className="w-8 h-8 text-amber-400 mx-auto" />
+        <p className="text-sm text-white font-bold">Event Latber tidak ditemukan.</p>
+        <Link href="/admin/latber" className="text-xs text-[#e9c176] underline">
+          Kembali ke Daftar Latber
+        </Link>
+      </div>
+    );
+  }
+
+  const regRules = rules.filter((r) => r.rule_type === 'registration');
+  const typeRules = rules.filter((r) => r.rule_type === 'jersey_type');
+  const sizeRules = rules.filter((r) => r.rule_type === 'jersey_size');
+
+  const statusBadge = (status: string) => {
+    const map: Record<string, string> = {
+      paid: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      free: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
+      waiting_verification: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+      pending: 'bg-slate-500/15 text-slate-300 border-slate-500/30',
+      rejected: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+      cancelled: 'bg-rose-500/15 text-rose-300 border-rose-500/30',
+    };
+    return map[status] || 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+  };
+
+  return (
+    <div className="space-y-6 font-sans">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
+        <div className="space-y-1">
+          <Link
+            href="/admin/latber"
+            className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-[#e9c176]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            <span>Kembali ke Daftar Latber</span>
+          </Link>
+          <h1 className="font-sans text-2xl sm:text-3xl font-bold text-white tracking-tight">{event.title}</h1>
+          <p className="text-xs font-mono text-[#e9c176]">/latber/{event.slug}</p>
+        </div>
+
+        <Link
+          href={`/latber/${event.slug}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 text-xs font-semibold inline-flex items-center gap-2 self-start sm:self-auto"
+        >
+          <span>Buka Form Publik</span>
+          <ExternalLink className="w-3.5 h-3.5" />
+        </Link>
+      </div>
+
+      {/* Toast */}
+      {toast && (
+        <div
+          className={`p-3.5 rounded-2xl border text-xs font-semibold flex items-center gap-2 ${
+            toast.type === 'success'
+              ? 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+              : 'bg-rose-500/15 border-rose-500/30 text-rose-300'
+          }`}
+        >
+          {toast.type === 'success' ? (
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+          ) : (
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+          )}
+          <span>{toast.text}</span>
+        </div>
+      )}
+
+      {/* Tab Switcher */}
+      <div className="flex items-center gap-2 p-1 rounded-2xl bg-black/40 border border-white/10 flex-wrap">
+        <button
+          type="button"
+          onClick={() => setActiveTab('info')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'info' ? 'bg-[#e9c176] text-[#0d1c32]' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Settings className="w-4 h-4" />
+          <span>Info &amp; Pembayaran</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('pricing')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'pricing' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <DollarSign className="w-4 h-4" />
+          <span>Biaya Dinamis</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveTab('registrations');
+            fetchRegistrations();
+          }}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'registrations' ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Users className="w-4 h-4" />
+          <span>Pendaftar &amp; Bukti ({registrations.length})</span>
+        </button>
+      </div>
+
+      {/* TAB 1: INFO & PEMBAYARAN */}
+      {activeTab === 'info' && (
+        <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-6 space-y-5 text-xs">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Judul Event</label>
+              <input
+                value={event.title}
+                onChange={(e) => setEvent({ ...event, title: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-[#e9c176]"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Slug URL</label>
+              <input
+                value={event.slug}
+                onChange={(e) => setEvent({ ...event, slug: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-[#e9c176] font-mono outline-none focus:border-[#e9c176]"
+              />
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="font-bold text-slate-300">Deskripsi</label>
+              <textarea
+                rows={3}
+                value={event.description || ''}
+                onChange={(e) => setEvent({ ...event, description: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-[#e9c176]"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Tanggal Pelaksanaan</label>
+              <input
+                type="datetime-local"
+                value={toLocalDateTimeInput(event.event_date)}
+                onChange={(e) =>
+                  setEvent({
+                    ...event,
+                    event_date: e.target.value ? new Date(e.target.value).toISOString() : null,
+                  })
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Lokasi</label>
+              <input
+                value={event.location || ''}
+                onChange={(e) => setEvent({ ...event, location: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Buka Pendaftaran</label>
+              <input
+                type="datetime-local"
+                value={toLocalDateTimeInput(event.registration_start)}
+                onChange={(e) =>
+                  setEvent({
+                    ...event,
+                    registration_start: e.target.value ? new Date(e.target.value).toISOString() : null,
+                  })
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Tutup Pendaftaran</label>
+              <input
+                type="datetime-local"
+                value={toLocalDateTimeInput(event.registration_end)}
+                onChange={(e) =>
+                  setEvent({
+                    ...event,
+                    registration_end: e.target.value ? new Date(e.target.value).toISOString() : null,
+                  })
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Kuota Latber (kosong = tak terbatas)</label>
+              <input
+                type="number"
+                min={0}
+                value={event.quota_latber ?? ''}
+                onChange={(e) =>
+                  setEvent({ ...event, quota_latber: e.target.value === '' ? null : Number(e.target.value) })
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Kuota PO Jersey (kosong = tak terbatas)</label>
+              <input
+                type="number"
+                min={0}
+                value={event.quota_jersey ?? ''}
+                onChange={(e) =>
+                  setEvent({ ...event, quota_jersey: e.target.value === '' ? null : Number(e.target.value) })
+                }
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">Mode Pembayaran</label>
+              <select
+                value={event.payment_mode}
+                onChange={(e) => setEvent({ ...event, payment_mode: e.target.value as any })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              >
+                <option value="manual_transfer">Transfer Manual (+ Upload Bukti)</option>
+                <option value="free">Gratis (Rp 0)</option>
+                <option value="ipaymu">iPaymu QRIS (Tahap 2)</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">No. WhatsApp Panitia</label>
+              <input
+                value={event.whatsapp_contact || ''}
+                onChange={(e) => setEvent({ ...event, whatsapp_contact: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+              />
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="font-bold text-slate-300">Info Rekening Transfer Manual</label>
+              <textarea
+                rows={4}
+                value={event.manual_payment_info || ''}
+                onChange={(e) => setEvent({ ...event, manual_payment_info: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">URL Banner Event (opsional)</label>
+              <input
+                value={event.banner_url || ''}
+                onChange={(e) => setEvent({ ...event, banner_url: e.target.value })}
+                placeholder="https://..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-300">URL Size Chart / QRIS Statis (opsional)</label>
+              <div className="grid grid-cols-2 gap-2">
+                <input
+                  value={event.size_chart_url || ''}
+                  onChange={(e) => setEvent({ ...event, size_chart_url: e.target.value })}
+                  placeholder="URL Size Chart"
+                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                />
+                <input
+                  value={event.manual_qris_url || ''}
+                  onChange={(e) => setEvent({ ...event, manual_qris_url: e.target.value })}
+                  placeholder="URL QRIS Statis"
+                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-5 pt-2 border-t border-white/10">
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={event.is_active}
+                onChange={(e) => setEvent({ ...event, is_active: e.target.checked })}
+                className="w-4 h-4 accent-[#e9c176]"
+              />
+              <span className="font-semibold text-white">Event Aktif (tampil di /latber)</span>
+            </label>
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={event.is_registration_open}
+                onChange={(e) => setEvent({ ...event, is_registration_open: e.target.checked })}
+                className="w-4 h-4 accent-emerald-500"
+              />
+              <span className="font-semibold text-white">Pendaftaran Dibuka</span>
+            </label>
+          </div>
+
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleSaveEvent}
+              disabled={saving}
+              className="px-5 py-2.5 rounded-xl bg-[#e9c176] hover:bg-[#f0cf8b] text-[#0d1c32] font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            >
+              <Save className="w-4 h-4" />
+              <span>{saving ? 'Menyimpan...' : 'Simpan Info Event'}</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 2: BIAYA DINAMIS */}
+      {activeTab === 'pricing' && (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5 text-xs">
+          <div className="lg:col-span-2 space-y-5">
+            {/* A. Biaya Admin Individu */}
+            <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
+              <h3 className="font-sans text-sm font-bold text-white">Biaya Admin Transaksi</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                <div>
+                  <label className="font-semibold text-slate-300 block mb-1">Biaya Admin Individu (Rp)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={event.admin_fee}
+                    onChange={(e) => setEvent({ ...event, admin_fee: Math.max(0, Number(e.target.value) || 0) })}
+                    className="w-full px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none focus:border-cyan-400"
+                  />
+                </div>
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-[11px]">
+                  Mode <strong>Komunitas / Bulk (min. 5 org)</strong> otomatis <strong>Rp 0</strong> biaya admin per rombongan.
+                </div>
+              </div>
+            </div>
+
+            {/* B. Harga Dasar Registrasi */}
+            <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
+              <h3 className="font-sans text-sm font-bold text-white">1. Harga Dasar per Jenis Registrasi</h3>
+              <div className="space-y-2">
+                {regRules.map((r) => (
+                  <div
+                    key={r.item_key}
+                    className="grid grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-black/30 border border-white/5"
+                  >
+                    <div className="col-span-5 sm:col-span-5">
+                      <input
+                        value={r.label}
+                        onChange={(e) => updateRule(r.rule_type, r.item_key, { label: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-semibold"
+                      />
+                    </div>
+                    <div className="col-span-5 sm:col-span-5">
+                      <input
+                        type="number"
+                        value={r.amount}
+                        onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Number(e.target.value) || 0 })}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-[#e9c176] font-mono"
+                      />
+                    </div>
+                    <label className="col-span-2 flex justify-end items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={r.is_enabled}
+                        onChange={(e) => updateRule(r.rule_type, r.item_key, { is_enabled: e.target.checked })}
+                        className="w-4 h-4 accent-cyan-500"
+                      />
+                      <span className="hidden sm:inline text-[10px] text-slate-400">Aktif</span>
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* C. Penyesuaian Jersey Type */}
+            <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
+              <h3 className="font-sans text-sm font-bold text-white">2. Penyesuaian Biaya Tipe Jersey (+/-)</h3>
+              <div className="space-y-2">
+                {typeRules.map((r) => (
+                  <div
+                    key={r.item_key}
+                    className="grid grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-black/30 border border-white/5"
+                  >
+                    <div className="col-span-5">
+                      <input
+                        value={r.label}
+                        onChange={(e) => updateRule(r.rule_type, r.item_key, { label: e.target.value })}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-semibold"
+                      />
+                    </div>
+                    <div className="col-span-5">
+                      <input
+                        type="number"
+                        value={r.amount}
+                        onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Number(e.target.value) || 0 })}
+                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-cyan-300 font-mono"
+                      />
+                    </div>
+                    <label className="col-span-2 flex justify-end items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={r.is_enabled}
+                        onChange={(e) => updateRule(r.rule_type, r.item_key, { is_enabled: e.target.checked })}
+                        className="w-4 h-4 accent-cyan-500"
+                      />
+                      <span className="hidden sm:inline text-[10px] text-slate-400">Aktif</span>
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* D. Penyesuaian Ukuran Jersey */}
+            <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
+              <h3 className="font-sans text-sm font-bold text-white">3. Penyesuaian Biaya Ukuran Jersey (+/-)</h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {sizeRules.map((r) => (
+                  <div
+                    key={r.item_key}
+                    className="flex items-center gap-2 p-2.5 rounded-xl bg-black/30 border border-white/5"
+                  >
+                    <span className="w-10 font-mono font-bold text-white">{r.item_key}</span>
+                    <input
+                      type="number"
+                      value={r.amount}
+                      onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Number(e.target.value) || 0 })}
+                      className="flex-1 min-w-0 px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-cyan-300 font-mono"
+                    />
+                    <input
+                      type="checkbox"
+                      checked={r.is_enabled}
+                      onChange={(e) => updateRule(r.rule_type, r.item_key, { is_enabled: e.target.checked })}
+                      className="w-4 h-4 accent-cyan-500"
+                      title="Aktif / Nonaktif"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleSaveRules}
+                disabled={saving}
+                className="px-6 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold inline-flex items-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                <Save className="w-4 h-4" />
+                <span>{saving ? 'Menyimpan...' : 'Simpan Aturan Biaya'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Simulasi Kalkulator Harga Live */}
+          <div className="lg:col-span-1">
+            <div className="sticky top-24 rounded-3xl bg-gradient-to-br from-[#102238] to-[#0a1424] border border-cyan-500/30 p-5 space-y-4 shadow-xl">
+              <div className="flex items-center gap-2 text-cyan-300 font-bold text-sm">
+                <Calculator className="w-4 h-4" />
+                <span>Simulasi Biaya Live</span>
+              </div>
+
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-black/40 border border-white/10">
+                  <button
+                    type="button"
+                    onClick={() => setSimMode('individu')}
+                    className={`py-1.5 rounded-lg font-bold cursor-pointer ${
+                      simMode === 'individu' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400'
+                    }`}
+                  >
+                    Individu
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSimMode('bulk')}
+                    className={`py-1.5 rounded-lg font-bold cursor-pointer ${
+                      simMode === 'bulk' ? 'bg-cyan-500 text-slate-950' : 'text-slate-400'
+                    }`}
+                  >
+                    Bulk (Fee 0)
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-slate-400 font-semibold">Registrasi</label>
+                  <select
+                    value={simRegType}
+                    onChange={(e) => setSimRegType(e.target.value as LatberRegistrationType)}
+                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                  >
+                    <option value="latber">Latber</option>
+                    <option value="jersey_only">Jersey Only</option>
+                    <option value="latber_jersey">Latber + Jersey</option>
+                  </select>
+                </div>
+
+                {simRegType !== 'latber' && (
+                  <>
+                    <div className="space-y-1">
+                      <label className="text-slate-400 font-semibold">Tipe Jersey</label>
+                      <select
+                        value={simJerseyType}
+                        onChange={(e) => setSimJerseyType(e.target.value as LatberJerseyType)}
+                        className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                      >
+                        {typeRules.map((r) => (
+                          <option key={r.item_key} value={r.item_key}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-1">
+                      <label className="text-slate-400 font-semibold">Ukuran Jersey</label>
+                      <select
+                        value={simJerseySize}
+                        onChange={(e) => setSimJerseySize(e.target.value as LatberJerseySize)}
+                        className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                      >
+                        {sizeRules.map((r) => (
+                          <option key={r.item_key} value={r.item_key}>
+                            {r.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <div className="pt-3 border-t border-white/10 space-y-2 font-mono">
+                <div className="flex justify-between text-slate-300">
+                  <span>Harga Dasar</span>
+                  <span>{formatRupiah(simCalc.item.base_amount)}</span>
+                </div>
+                {simCalc.item.includes_jersey && (
+                  <>
+                    <div className="flex justify-between text-slate-300">
+                      <span>Tipe Jersey</span>
+                      <span>{formatRupiah(simCalc.item.jersey_type_fee)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-300">
+                      <span>Ukuran Jersey</span>
+                      <span>{formatRupiah(simCalc.item.jersey_size_fee)}</span>
+                    </div>
+                  </>
+                )}
+                <div className="flex justify-between text-slate-300">
+                  <span>Biaya Admin</span>
+                  <span>{formatRupiah(simCalc.order.adminFee)}</span>
+                </div>
+                <div className="pt-2 border-t border-white/10 flex justify-between text-sm font-bold text-[#e9c176]">
+                  <span>Total</span>
+                  <span>{formatRupiah(simCalc.order.totalPayment)}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: PENDAFTAR, BUKTI TRANSFER & REKAP JERSEY */}
+      {activeTab === 'registrations' && (
+        <div className="space-y-5 text-xs">
+          {/* Rekap Matriks Produksi Jersey */}
+          <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="font-sans text-sm font-bold text-white flex items-center gap-2">
+                <Shirt className="w-4 h-4 text-cyan-400" />
+                <span>Rekap Produksi Jersey (Lunas / Gratis)</span>
+              </h3>
+              <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono font-bold">
+                Total: {jerseySummary.total_paid} pcs
+              </span>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-center border-collapse">
+                <thead>
+                  <tr className="bg-black/30 text-slate-400 text-[11px] uppercase">
+                    <th className="py-2 px-3 text-left">Tipe Jersey</th>
+                    {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
+                      <th key={s} className="py-2 px-3 font-mono">{s}</th>
+                    ))}
+                    <th className="py-2 px-3 text-cyan-300">Subtotal</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 font-mono">
+                  {['short_sleeve', 'long_sleeve', 'singlet'].map((tKey) => {
+                    const rowObj = jerseySummary.matrix[tKey] || {};
+                    const sub = ['XS', 'S', 'M', 'L', 'XL', 'XXL'].reduce(
+                      (sum, s) => sum + (rowObj[s] || 0),
+                      0
+                    );
+                    return (
+                      <tr key={tKey}>
+                        <td className="py-2 px-3 text-left font-sans font-semibold text-white">
+                          {getLatberRuleLabel(rules, 'jersey_type', tKey)}
+                        </td>
+                        {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
+                          <td key={s} className="py-2 px-3 text-slate-300">
+                            {rowObj[s] || 0}
+                          </td>
+                        ))}
+                        <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Filter Order */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <input
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Cari Order ID, Nama, Komunitas, atau WA..."
+              className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-emerald-400"
+            />
+            <select
+              value={modeFilter}
+              onChange={(e) => setModeFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+            >
+              <option value="all">Semua Mode</option>
+              <option value="individu">Individu</option>
+              <option value="bulk">Komunitas / Bulk</option>
+            </select>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+            >
+              <option value="all">Semua Status</option>
+              <option value="waiting_verification">Menunggu Verifikasi</option>
+              <option value="pending">Pending (Belum Upload)</option>
+              <option value="paid">Lunas (Paid)</option>
+              <option value="free">Gratis (Free)</option>
+              <option value="rejected">Ditolak</option>
+            </select>
+            <button
+              type="button"
+              onClick={fetchRegistrations}
+              className="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 cursor-pointer"
+              title="Refresh pendaftar"
+            >
+              <RefreshCw className={`w-4 h-4 ${loadingRegs ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+
+          {/* Daftar Transaksi / Batch */}
+          <div className="space-y-3">
+            {filteredPayments.length === 0 ? (
+              <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-12 text-center text-slate-400">
+                Belum ada transaksi yang sesuai filter.
+              </div>
+            ) : (
+              filteredPayments.map((p) => {
+                const members = registrations.filter((r) => r.payment_id === p.id);
+                const isExpanded = expandedPaymentIds.has(p.id);
+                const primaryWa = normalizeWhatsapp(p.pic_whatsapp || members[0]?.no_whatsapp || '');
+
+                return (
+                  <div
+                    key={p.id}
+                    className="rounded-2xl bg-[#0c1829] border border-white/10 overflow-hidden"
+                  >
+                    <div className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                      <div className="space-y-1 min-w-0">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono font-bold text-[#e9c176]">{p.order_id}</span>
+                          <span className="px-2 py-0.5 rounded bg-white/5 border border-white/10 text-[10px] font-bold uppercase text-slate-300">
+                            {p.registration_mode === 'bulk'
+                              ? `Bulk (${p.participant_count} org)`
+                              : 'Individu'}
+                          </span>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge(p.status)}`}>
+                            {p.status}
+                          </span>
+                        </div>
+                        <div className="text-white font-semibold">
+                          {p.registration_mode === 'bulk'
+                            ? `${p.community_name} — PIC: ${p.pic_name}`
+                            : members[0]?.nama_lengkap || '-'}
+                        </div>
+                        <div className="text-[11px] text-slate-400 font-mono flex flex-wrap gap-x-4">
+                          <span>Total: <strong className="text-white">{formatRupiah(p.total_payment)}</strong></span>
+                          <span>Admin: {formatRupiah(p.admin_fee)}</span>
+                          {p.rejection_reason && (
+                            <span className="text-rose-300">Alasan tolak: {p.rejection_reason}</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 flex-wrap shrink-0">
+                        {p.payment_proof_url && (
+                          <a
+                            href={p.payment_proof_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-semibold inline-flex items-center gap-1.5"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            <span>Bukti Transfer</span>
+                          </a>
+                        )}
+                        {primaryWa && (
+                          <a
+                            href={`https://wa.me/${primaryWa}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold"
+                          >
+                            WA
+                          </a>
+                        )}
+                        {p.status !== 'paid' && p.status !== 'free' && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdatePaymentStatus(p.id, 'paid')}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <span>Tandai Lunas</span>
+                          </button>
+                        )}
+                        {(p.status === 'waiting_verification' || p.status === 'pending') && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdatePaymentStatus(p.id, 'rejected')}
+                            className="px-3 py-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <XCircle className="w-3.5 h-3.5" />
+                            <span>Tolak</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => toggleExpand(p.id)}
+                          className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 cursor-pointer"
+                          title="Lihat detail peserta"
+                        >
+                          {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExpanded && (
+                      <div className="border-t border-white/10 bg-black/30 p-4 overflow-x-auto">
+                        <table className="w-full text-left border-collapse text-[11px]">
+                          <thead>
+                            <tr className="text-slate-400 border-b border-white/10">
+                              <th className="py-1.5 pr-3">Nama</th>
+                              <th className="py-1.5 pr-3">Gender</th>
+                              <th className="py-1.5 pr-3">Registrasi</th>
+                              <th className="py-1.5 pr-3">Jersey</th>
+                              <th className="py-1.5 pr-3">WhatsApp</th>
+                              <th className="py-1.5 pr-3">Alamat</th>
+                              <th className="py-1.5 text-right">Subtotal</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-white/5">
+                            {members.map((m) => (
+                              <tr key={m.id}>
+                                <td className="py-2 pr-3 font-semibold text-white">{m.nama_lengkap}</td>
+                                <td className="py-2 pr-3 text-slate-300">{m.jenis_kelamin}</td>
+                                <td className="py-2 pr-3 text-cyan-300">{m.registrasi_type}</td>
+                                <td className="py-2 pr-3 text-slate-300">
+                                  {m.registrasi_type === 'latber'
+                                    ? '-'
+                                    : `${getLatberRuleLabel(rules, 'jersey_type', m.jersey_type)} / ${m.ukuran_jersey}`}
+                                </td>
+                                <td className="py-2 pr-3 font-mono text-slate-300">{m.no_whatsapp}</td>
+                                <td className="py-2 pr-3 text-slate-400 max-w-[220px] truncate">{m.alamat}</td>
+                                <td className="py-2 text-right font-mono text-[#e9c176]">
+                                  {formatRupiah(m.total_amount)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

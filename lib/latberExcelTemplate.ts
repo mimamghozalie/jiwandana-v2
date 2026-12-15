@@ -1,0 +1,242 @@
+import * as XLSX from 'xlsx';
+import {
+  LatberJerseySize,
+  LatberJerseyType,
+  LatberPricingRule,
+  LatberRegistrationType,
+  calculateLatberItemPrice,
+  isValidWhatsapp,
+  normalizeWhatsapp,
+} from './latberPricing';
+
+export interface LatberBulkParticipantRow {
+  rowNumber: number;
+  nama_lengkap: string;
+  jenis_kelamin: 'Laki-laki' | 'Perempuan' | '';
+  alamat: string;
+  no_whatsapp: string;
+  registrasi_type: LatberRegistrationType | '';
+  ukuran_jersey: LatberJerseySize | null;
+  jersey_type: LatberJerseyType | null;
+  base_amount: number;
+  jersey_type_fee: number;
+  jersey_size_fee: number;
+  total_amount: number;
+  isValid: boolean;
+  errors: string[];
+}
+
+export function downloadLatberExcelTemplate(eventTitle?: string) {
+  const headers = [
+    'No',
+    'Nama Lengkap *',
+    'Jenis Kelamin (Laki-laki / Perempuan) *',
+    'Alamat *',
+    'No WhatsApp *',
+    'Registrasi (Latber / Jersey Only / Latber + Jersey) *',
+    'Ukuran Jersey (XS / S / M / L / XL / XXL)',
+    'Jersey Type (Short Sleeve / Long Sleeve / Singlet)',
+  ];
+
+  const guideRow = [
+    1,
+    'Contoh: Budi Santoso',
+    'Laki-laki',
+    'Jl. Contoh No. 1, Mojokerto',
+    '081234567890',
+    'Latber + Jersey',
+    'L',
+    'Short Sleeve',
+  ];
+
+  const guideRowLatberOnly = [
+    2,
+    'Contoh: Siti Aminah',
+    'Perempuan',
+    'Jl. Contoh No. 2, Surabaya',
+    '081298765432',
+    'Latber',
+    '',
+    '',
+  ];
+
+  const ws = XLSX.utils.aoa_to_sheet([headers, guideRow, guideRowLatberOnly]);
+  ws['!cols'] = [
+    { wch: 6 },
+    { wch: 28 },
+    { wch: 36 },
+    { wch: 34 },
+    { wch: 18 },
+    { wch: 46 },
+    { wch: 36 },
+    { wch: 42 },
+  ];
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Peserta Latber');
+
+  const safeSlug = (eventTitle || 'Latber')
+    .replace(/[^a-zA-Z0-9_-]+/g, '-')
+    .replace(/^-|-$/g, '');
+  XLSX.writeFile(wb, `Template-Komunitas-${safeSlug || 'Latber'}-Jiwandana.xlsx`);
+}
+
+function normalizeGender(val: unknown): 'Laki-laki' | 'Perempuan' | '' {
+  const s = String(val ?? '').trim().toLowerCase();
+  if (!s) return '';
+  if (s === 'l' || s === 'm' || s.includes('laki') || s.includes('pria') || s.includes('male')) {
+    return 'Laki-laki';
+  }
+  if (s === 'p' || s === 'f' || s.includes('perempuan') || s.includes('wanita') || s.includes('female')) {
+    return 'Perempuan';
+  }
+  return '';
+}
+
+function normalizeRegistrasi(val: unknown): LatberRegistrationType | '' {
+  const s = String(val ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+  if (!s) return '';
+  if (s.includes('latber') && s.includes('jersey')) return 'latber_jersey';
+  if (s.includes('jersey')) return 'jersey_only';
+  if (s.includes('latber')) return 'latber';
+  return '';
+}
+
+function normalizeJerseySize(val: unknown): LatberJerseySize | null {
+  const s = String(val ?? '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!s) return null;
+  if (s === '2XL') return 'XXL';
+  if (['XS', 'S', 'M', 'L', 'XL', 'XXL'].includes(s)) {
+    return s as LatberJerseySize;
+  }
+  return null;
+}
+
+function normalizeJerseyType(val: unknown): LatberJerseyType | null {
+  const s = String(val ?? '').trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\s+/g, ' ');
+  if (!s) return null;
+  if (s.includes('long') || s.includes('panjang')) return 'long_sleeve';
+  if (s.includes('singlet') || s.includes('tanpa lengan')) return 'singlet';
+  if (s.includes('short') || s.includes('pendek')) return 'short_sleeve';
+  return null;
+}
+
+function getColumnValue(row: Record<string, unknown>, matchers: string[]): unknown {
+  const keys = Object.keys(row);
+  for (const key of keys) {
+    const lk = key.toLowerCase();
+    if (matchers.some((m) => lk.includes(m))) {
+      return row[key];
+    }
+  }
+  return undefined;
+}
+
+export async function parseAndValidateLatberExcel(
+  file: File,
+  rules: LatberPricingRule[]
+): Promise<{
+  participants: LatberBulkParticipantRow[];
+  validCount: number;
+  invalidCount: number;
+}> {
+  const buffer = await file.arrayBuffer();
+  const workbook = XLSX.read(buffer, { type: 'array' });
+  const sheetName = workbook.SheetNames[0];
+  const sheet = workbook.Sheets[sheetName];
+  const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
+
+  const participants: LatberBulkParticipantRow[] = [];
+
+  rawRows.forEach((raw, idx) => {
+    const namaRaw = String(getColumnValue(raw, ['nama lengkap', 'nama']) ?? '').trim();
+    // Skip blank trailing rows or untouched "Contoh:" sample rows
+    if (!namaRaw) return;
+    if (/^contoh\s*:/i.test(namaRaw)) return;
+
+    const genderRaw = getColumnValue(raw, ['jenis kelamin', 'gender']);
+    const alamatRaw = String(getColumnValue(raw, ['alamat']) ?? '').trim();
+    const waRaw = String(getColumnValue(raw, ['whatsapp', 'no wa', 'no hp', 'hp', 'telp']) ?? '').trim();
+    const regRaw = getColumnValue(raw, ['registrasi', 'paket', 'jenis daftar']);
+    const sizeRaw = getColumnValue(raw, ['ukuran jersey', 'ukuran', 'size']);
+    const typeRaw = getColumnValue(raw, ['jersey type', 'tipe jersey', 'model jersey']);
+
+    const errors: string[] = [];
+    const jenis_kelamin = normalizeGender(genderRaw);
+    const registrasi_type = normalizeRegistrasi(regRaw);
+    const no_whatsapp = normalizeWhatsapp(waRaw);
+
+    if (namaRaw.length < 2) errors.push('Nama lengkap wajib diisi.');
+    if (!jenis_kelamin) errors.push('Jenis kelamin harus Laki-laki / Perempuan.');
+    if (alamatRaw.length < 5) errors.push('Alamat lengkap minimal 5 karakter.');
+    if (!isValidWhatsapp(waRaw)) errors.push('No. WhatsApp tidak valid.');
+    if (!registrasi_type) {
+      errors.push('Registrasi harus Latber / Jersey Only / Latber + Jersey.');
+    }
+
+    let base_amount = 0;
+    let jersey_type_fee = 0;
+    let jersey_size_fee = 0;
+    let total_amount = 0;
+    let ukuran_jersey: LatberJerseySize | null = null;
+    let jersey_type: LatberJerseyType | null = null;
+
+    if (registrasi_type) {
+      // Reaktif: bila Latber saja, abaikan kolom jersey pada Excel tanpa error
+      const rawSize = registrasi_type === 'latber' ? null : normalizeJerseySize(sizeRaw);
+      const rawType = registrasi_type === 'latber' ? null : normalizeJerseyType(typeRaw);
+
+      if (registrasi_type !== 'latber') {
+        if (String(sizeRaw ?? '').trim() && !rawSize) {
+          errors.push(`Ukuran jersey "${String(sizeRaw).trim()}" tidak valid (XS-XXL).`);
+        }
+        if (String(typeRaw ?? '').trim() && !rawType) {
+          errors.push(`Jersey type "${String(typeRaw).trim()}" tidak valid (Short Sleeve/Long Sleeve/Singlet).`);
+        }
+      }
+
+      const calc = calculateLatberItemPrice(rules, {
+        registrasi_type,
+        ukuran_jersey: rawSize,
+        jersey_type: rawType,
+      });
+
+      base_amount = calc.base_amount;
+      jersey_type_fee = calc.jersey_type_fee;
+      jersey_size_fee = calc.jersey_size_fee;
+      total_amount = calc.total_amount;
+      ukuran_jersey = calc.ukuran_jersey;
+      jersey_type = calc.jersey_type;
+      calc.errors.forEach((e) => {
+        if (!errors.includes(e)) errors.push(e);
+      });
+    }
+
+    participants.push({
+      rowNumber: idx + 2,
+      nama_lengkap: namaRaw,
+      jenis_kelamin,
+      alamat: alamatRaw,
+      no_whatsapp,
+      registrasi_type,
+      ukuran_jersey,
+      jersey_type,
+      base_amount,
+      jersey_type_fee,
+      jersey_size_fee,
+      total_amount,
+      isValid: errors.length === 0,
+      errors,
+    });
+  });
+
+  const validCount = participants.filter((p) => p.isValid).length;
+  return {
+    participants,
+    validCount,
+    invalidCount: participants.length - validCount,
+  };
+}

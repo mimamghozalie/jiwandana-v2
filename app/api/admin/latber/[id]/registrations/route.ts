@@ -1,0 +1,155 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { getSupabaseServiceClient } from '@/lib/supabaseClient';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET(
+  _request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const supabase = getSupabaseServiceClient();
+
+    const [paymentsRes, regsRes] = await Promise.all([
+      supabase
+        .from('latber_payments')
+        .select('*')
+        .eq('latber_event_id', id)
+        .order('created_at', { ascending: false }),
+      supabase
+        .from('latber_registrations')
+        .select('*')
+        .eq('latber_event_id', id)
+        .order('created_at', { ascending: false }),
+    ]);
+
+    if (paymentsRes.error || regsRes.error) {
+      return NextResponse.json(
+        { success: false, message: paymentsRes.error?.message || regsRes.error?.message },
+        { status: 500 }
+      );
+    }
+
+    const payments = (paymentsRes.data || []).map((p) => ({
+      ...p,
+      amount: Number(p.amount) || 0,
+      admin_fee: Number(p.admin_fee) || 0,
+      gateway_fee: Number(p.gateway_fee) || 0,
+      total_payment: Number(p.total_payment) || 0,
+    }));
+
+    const registrations = (regsRes.data || []).map((r) => ({
+      ...r,
+      base_amount: Number(r.base_amount) || 0,
+      jersey_type_fee: Number(r.jersey_type_fee) || 0,
+      jersey_size_fee: Number(r.jersey_size_fee) || 0,
+      total_amount: Number(r.total_amount) || 0,
+    }));
+
+    // Rekap matriks produksi jersey (Tipe x Ukuran) khusus peserta lunas / free
+    const jerseyMatrix: Record<string, Record<string, number>> = {
+      short_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 },
+      long_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 },
+      singlet: { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 },
+    };
+    let totalJerseyPaid = 0;
+
+    registrations.forEach((r) => {
+      if (
+        (r.payment_status === 'paid' || r.payment_status === 'free') &&
+        (r.registrasi_type === 'jersey_only' || r.registrasi_type === 'latber_jersey') &&
+        r.jersey_type &&
+        r.ukuran_jersey
+      ) {
+        if (!jerseyMatrix[r.jersey_type]) {
+          jerseyMatrix[r.jersey_type] = { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 };
+        }
+        jerseyMatrix[r.jersey_type][r.ukuran_jersey] =
+          (jerseyMatrix[r.jersey_type][r.ukuran_jersey] || 0) + 1;
+        totalJerseyPaid += 1;
+      }
+    });
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        payments,
+        registrations,
+        jersey_summary: {
+          total_paid: totalJerseyPaid,
+          matrix: jerseyMatrix,
+        },
+      },
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, message: err.message || 'Gagal memuat daftar pendaftar.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    const { id } = await context.params;
+    const body = await request.json();
+    const { payment_id, status, rejection_reason } = body;
+
+    if (!payment_id) {
+      return NextResponse.json({ success: false, message: 'payment_id wajib diisi.' }, { status: 400 });
+    }
+    if (!['paid', 'rejected', 'pending', 'cancelled'].includes(status)) {
+      return NextResponse.json({ success: false, message: 'Status tidak valid.' }, { status: 400 });
+    }
+
+    const supabase = getSupabaseServiceClient();
+    const now = new Date().toISOString();
+
+    const { error: payErr } = await supabase
+      .from('latber_payments')
+      .update({
+        status,
+        rejection_reason: status === 'rejected' ? String(rejection_reason || '').trim() || 'Bukti transfer tidak valid.' : null,
+        completed_at: status === 'paid' ? now : null,
+        updated_at: now,
+      })
+      .eq('id', payment_id)
+      .eq('latber_event_id', id);
+
+    if (payErr) {
+      return NextResponse.json({ success: false, message: payErr.message }, { status: 500 });
+    }
+
+    const { error: regErr } = await supabase
+      .from('latber_registrations')
+      .update({
+        payment_status: status,
+        updated_at: now,
+      })
+      .eq('payment_id', payment_id)
+      .eq('latber_event_id', id);
+
+    if (regErr) {
+      return NextResponse.json({ success: false, message: regErr.message }, { status: 500 });
+    }
+
+    return NextResponse.json({
+      success: true,
+      message:
+        status === 'paid'
+          ? 'Pembayaran berhasil ditandai lunas untuk seluruh peserta pada order ini.'
+          : status === 'rejected'
+          ? 'Bukti transfer ditolak. Peserta dapat mengunggah ulang.'
+          : 'Status pembayaran berhasil diperbarui.',
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, message: err.message || 'Gagal memperbarui status pembayaran.' },
+      { status: 500 }
+    );
+  }
+}
