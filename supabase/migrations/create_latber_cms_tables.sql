@@ -18,6 +18,7 @@ CREATE TABLE IF NOT EXISTS public.latber_events (
   banner_fit VARCHAR(20) NOT NULL DEFAULT 'contain'
     CHECK (banner_fit IN ('contain', 'cover')),
   detail_bg_url TEXT,
+  accent_color VARCHAR(30) NOT NULL DEFAULT '#39ff14',
   size_chart_url TEXT,
   quota_latber INT DEFAULT NULL,
   quota_jersey INT DEFAULT NULL,

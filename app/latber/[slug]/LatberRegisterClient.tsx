@@ -31,6 +31,7 @@ import {
   calculateLatberOrderTotals,
   formatFeeBadge,
   formatRupiah,
+  getAccentContrastColors,
   getLatberCustomExtraXlUnitFee,
   getLatberRuleLabel,
   isValidWhatsapp,
@@ -462,6 +463,57 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
   const detailBgUrl = event.detail_bg_url?.trim() || '';
   const hasDetailBg = Boolean(detailBgUrl);
+  const g = hasDetailBg;
+  const accent = getAccentContrastColors(event.accent_color);
+  const accentFillStyle: React.CSSProperties = {
+    backgroundColor: accent.bg,
+    borderColor: accent.bg,
+    color: accent.text,
+    boxShadow: accent.glowShadow,
+    textShadow: accent.textShadow,
+  };
+  const ui = {
+    card: g
+      ? 'bg-white/25 backdrop-blur-md border border-white/35 shadow-2xl'
+      : 'bg-white border border-black/10 shadow-md',
+    pricingCard: g
+      ? 'bg-white/25 backdrop-blur-md border border-white/35 shadow-2xl'
+      : 'bg-white border border-black/10 shadow-md',
+    switcher: g
+      ? 'bg-white/25 backdrop-blur-md border border-white/35 shadow-2xl'
+      : 'bg-white border border-black/10 shadow-sm',
+    switcherActive: 'shadow-lg border',
+    switcherIdle: g
+      ? 'text-white hover:bg-white/15 drop-shadow-sm'
+      : 'text-slate-600 hover:bg-slate-50',
+    heading: g ? 'text-white drop-shadow-sm' : 'text-slate-900',
+    label: g ? 'text-white/95 drop-shadow-sm' : 'text-slate-800',
+    hint: g ? 'text-slate-100/85 drop-shadow-sm' : 'text-slate-500',
+    divider: g ? 'border-white/25' : 'border-black/5',
+    dividerStrong: g ? 'border-white/30' : 'border-black/10',
+    inputNormal: g
+      ? 'bg-white/15 border-white/35 text-white placeholder:text-white/65 focus:border-[#ffd56b] focus:bg-white/25'
+      : 'bg-white border-slate-300 text-slate-900 focus:border-[#C9A227]',
+    inputErr: g
+      ? 'border-rose-300 bg-rose-500/25 text-white placeholder:text-rose-100/80'
+      : 'border-rose-500 bg-rose-50/60 text-slate-900',
+    errText: g ? 'text-rose-200 drop-shadow-sm' : 'text-rose-700',
+    errBox: g
+      ? 'bg-rose-500/25 border-rose-300/50 text-rose-100'
+      : 'bg-rose-50 border-rose-200 text-rose-700',
+    optionSelected: 'shadow-lg',
+    optionIdle: g
+      ? 'bg-white/15 border-white/30 text-white hover:border-[#ffd56b]/70 hover:bg-white/25'
+      : 'bg-white border-slate-200 text-slate-800 hover:border-[#C9A227]/60',
+    optionDisabled: g
+      ? 'bg-white/10 border-white/20 text-slate-300 opacity-55 cursor-not-allowed'
+      : 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed',
+    submitBtn: 'border-2 shadow-xl hover:brightness-110 transition-all',
+    accentPrice: g ? 'text-[#ffd56b] drop-shadow-sm' : 'text-[#9c7811]',
+    mutedText: g ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-600',
+    moneyText: g ? 'text-white drop-shadow-sm' : 'text-slate-900',
+    moneySubText: g ? 'text-white/95 drop-shadow-sm' : 'text-slate-800',
+  };
 
   return (
     <div
@@ -615,24 +667,23 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             }}
           />
         ) : !regOpenState.isOpen ? (
-          <div className="rounded-3xl bg-white border border-black/10 p-10 text-center space-y-2 shadow-sm">
-            <AlertCircle className="w-8 h-8 text-amber-500 mx-auto" />
-            <h2 className="font-sans text-lg font-bold text-slate-900">Pendaftaran Tidak Tersedia</h2>
-            <p className="text-xs text-slate-600">{regOpenState.reason}</p>
+          <div className={`rounded-3xl p-10 text-center space-y-2 ${ui.card}`}>
+            <AlertCircle className="w-8 h-8 mx-auto text-amber-500" />
+            <h2 className={`font-sans text-lg font-bold ${ui.heading}`}>Pendaftaran Tidak Tersedia</h2>
+            <p className={`text-xs ${ui.mutedText}`}>{regOpenState.reason}</p>
           </div>
         ) : (
           <div className="space-y-5">
             {/* Switcher Mode: Individu vs Komunitas / Bulk Excel */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-white border border-black/10 shadow-sm">
+            <div className={`grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-1.5 rounded-2xl ${ui.switcher}`}>
               <button
                 type="button"
                 onClick={() => {
                   setMode('individu');
                   setSubmitErr(null);
                 }}
-                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${mode === 'individu'
-                    ? 'bg-[#0d1c32] text-[#ffd56b] shadow-md'
-                    : 'text-slate-600 hover:bg-slate-50'
+                style={mode === 'individu' ? accentFillStyle : undefined}
+                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${mode === 'individu' ? ui.switcherActive : ui.switcherIdle
                   }`}
               >
                 <User className="w-4 h-4" />
@@ -644,14 +695,21 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   setMode('bulk');
                   setSubmitErr(null);
                 }}
-                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${mode === 'bulk'
-                    ? 'bg-[#0d1c32] text-[#ffd56b] shadow-md'
-                    : 'text-slate-600 hover:bg-slate-50'
+                style={mode === 'bulk' ? accentFillStyle : undefined}
+                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${mode === 'bulk' ? ui.switcherActive : ui.switcherIdle
                   }`}
               >
                 <Users className="w-4 h-4" />
                 <span>Komunitas / Bulk (Min. {LATBER_BULK_MIN_PARTICIPANTS} Org)</span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 text-[10px] font-bold">
+                  <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    mode === 'bulk'
+                      ? 'bg-black/25 text-white border border-white/30'
+                      : g
+                        ? 'bg-emerald-500/25 text-emerald-200'
+                        : 'bg-emerald-500/20 text-emerald-700'
+                  }`}
+                >
                   Fee Rp 0
                 </span>
               </button>
@@ -660,15 +718,15 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             {/* ================= MODE INDIVIDU (FORM REAKTIF) ================= */}
             {mode === 'individu' && (
               <form onSubmit={handleSubmitIndividu} noValidate className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="lg:col-span-2 bg-white border border-black/10 rounded-3xl p-6 sm:p-7 space-y-6 shadow-md">
+                <div className={`lg:col-span-2 rounded-3xl p-6 sm:p-7 space-y-6 ${ui.card}`}>
                   {/* 1. Data Diri */}
                   <div className="space-y-4">
-                    <h2 className="font-sans text-base font-black text-slate-900 border-b border-black/5 pb-2">
+                    <h2 className={`font-sans text-base font-black border-b pb-2 ${ui.heading} ${ui.divider}`}>
                       1. Data Diri Peserta
                     </h2>
 
                     <div className="space-y-1">
-                      <label htmlFor="lb-nama" className="text-xs font-bold text-slate-700 block">
+                      <label htmlFor="lb-nama" className={`text-xs font-bold block ${ui.label}`}>
                         Nama Lengkap *
                       </label>
                       <input
@@ -682,13 +740,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         aria-invalid={showErr('nama_lengkap')}
                         aria-describedby={showErr('nama_lengkap') ? 'lb-nama-err' : undefined}
                         placeholder="Sesuai identitas diri"
-                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${showErr('nama_lengkap')
-                            ? 'border-rose-500 bg-rose-50/60'
-                            : 'border-slate-300 focus:border-[#C9A227]'
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${showErr('nama_lengkap') ? ui.inputErr : ui.inputNormal
                           }`}
                       />
                       {showErr('nama_lengkap') && (
-                        <p id="lb-nama-err" className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                        <p id="lb-nama-err" className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                           <AlertCircle className="w-3.5 h-3.5" />
                           <span>{fieldErrors.nama_lengkap}</span>
                         </p>
@@ -696,27 +752,26 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     </div>
 
                     <div className="space-y-1.5">
-                      <span className="text-xs font-bold text-slate-700 block">Jenis Kelamin *</span>
+                      <span className={`text-xs font-bold block ${ui.label}`}>Jenis Kelamin *</span>
                       <div className="grid grid-cols-2 gap-2.5">
-                        {(['Laki-laki', 'Perempuan'] as const).map((g) => (
+                        {(['Laki-laki', 'Perempuan'] as const).map((gVal) => (
                           <button
-                            key={g}
+                            key={gVal}
                             type="button"
                             onClick={() => {
-                              setJenisKelamin(g);
+                              setJenisKelamin(gVal);
                               markTouched('jenis_kelamin');
                             }}
-                            className={`py-2.5 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer ${jenisKelamin === g
-                                ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
-                                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                            style={jenisKelamin === gVal ? accentFillStyle : undefined}
+                            className={`py-2.5 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer ${jenisKelamin === gVal ? ui.optionSelected : ui.optionIdle
                               }`}
                           >
-                            {g}
+                            {gVal}
                           </button>
                         ))}
                       </div>
                       {showErr('jenis_kelamin') && (
-                        <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                        <p className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                           <AlertCircle className="w-3.5 h-3.5" />
                           <span>{fieldErrors.jenis_kelamin}</span>
                         </p>
@@ -724,10 +779,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     </div>
 
                     <div className="space-y-1">
-                      <label htmlFor="lb-alamat" className="text-xs font-bold text-slate-700 block">
+                      <label htmlFor="lb-alamat" className={`text-xs font-bold block ${ui.label}`}>
                         Alamat *
                       </label>
-                      <span id="lb-alamat-hint" className="text-[11px] text-slate-500 block">
+                      <span id="lb-alamat-hint" className={`text-[11px] block ${ui.hint}`}>
                         {showJerseySection
                           ? 'Digunakan sebagai alamat domisili / pengiriman jersey.'
                           : 'Alamat domisili peserta.'}
@@ -743,13 +798,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         aria-invalid={showErr('alamat')}
                         aria-describedby={showErr('alamat') ? 'lb-alamat-hint lb-alamat-err' : 'lb-alamat-hint'}
                         placeholder="Jalan, RT/RW, Desa/Kelurahan, Kecamatan, Kota"
-                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${showErr('alamat')
-                            ? 'border-rose-500 bg-rose-50/60'
-                            : 'border-slate-300 focus:border-[#C9A227]'
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${showErr('alamat') ? ui.inputErr : ui.inputNormal
                           }`}
                       />
                       {showErr('alamat') && (
-                        <p id="lb-alamat-err" className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                        <p id="lb-alamat-err" className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                           <AlertCircle className="w-3.5 h-3.5" />
                           <span>{fieldErrors.alamat}</span>
                         </p>
@@ -757,10 +810,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     </div>
 
                     <div className="space-y-1">
-                      <label htmlFor="lb-wa" className="text-xs font-bold text-slate-700 block">
+                      <label htmlFor="lb-wa" className={`text-xs font-bold block ${ui.label}`}>
                         No. WhatsApp *
                       </label>
-                      <span id="lb-wa-hint" className="text-[11px] text-slate-500 block">
+                      <span id="lb-wa-hint" className={`text-[11px] block ${ui.hint}`}>
                         Format: 08xxxxxxxxxx (aktif untuk konfirmasi pendaftaran)
                       </span>
                       <input
@@ -774,13 +827,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         aria-invalid={showErr('no_whatsapp')}
                         aria-describedby={showErr('no_whatsapp') ? 'lb-wa-hint lb-wa-err' : 'lb-wa-hint'}
                         placeholder="081234567890"
-                        className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${showErr('no_whatsapp')
-                            ? 'border-rose-500 bg-rose-50/60'
-                            : 'border-slate-300 focus:border-[#C9A227]'
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${showErr('no_whatsapp') ? ui.inputErr : ui.inputNormal
                           }`}
                       />
                       {showErr('no_whatsapp') && (
-                        <p id="lb-wa-err" className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                        <p id="lb-wa-err" className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                           <AlertCircle className="w-3.5 h-3.5" />
                           <span>{fieldErrors.no_whatsapp}</span>
                         </p>
@@ -789,8 +840,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   </div>
 
                   {/* 2. Pilihan Registrasi (Reaktif!) */}
-                  <div className="space-y-3 pt-4 border-t border-black/5">
-                    <h2 className="font-sans text-base font-black text-slate-900">
+                  <div className={`space-y-3 pt-4 border-t ${ui.divider}`}>
+                    <h2 className={`font-sans text-base font-black ${ui.heading}`}>
                       2. Pilih Paket Registrasi *
                     </h2>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -807,26 +858,31 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             type="button"
                             disabled={disabled}
                             onClick={() => handleSelectRegistrasi(key)}
-                            className={`text-left p-4 rounded-2xl border-2 transition-all space-y-1.5 ${disabled
-                                ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
-                                : selected
-                                  ? 'bg-[#0d1c32] text-white border-[#C9A227] shadow-lg cursor-pointer'
-                                  : 'bg-white border-slate-200 hover:border-[#C9A227]/60 cursor-pointer'
-                              }`}
+                            style={selected && !disabled ? accentFillStyle : undefined}
+                            className={`text-left p-4 rounded-2xl border-2 transition-all space-y-1.5 ${disabled ? ui.optionDisabled : selected ? ui.optionSelected : ui.optionIdle
+                              } ${!disabled ? 'cursor-pointer' : ''}`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold">{rule.label}</span>
-                              {selected && <CheckCircle2 className="w-4 h-4 text-[#ffd56b] shrink-0" />}
+                              {selected && (
+                                <CheckCircle2
+                                  className="w-4 h-4 shrink-0"
+                                  style={{ color: accent.text }}
+                                />
+                              )}
                             </div>
                             <div
-                              className={`text-base font-black font-mono ${selected ? 'text-[#ffd56b]' : 'text-[#9c7811]'
-                                }`}
+                              className={`text-base font-black font-mono ${selected ? '' : ui.accentPrice}`}
+                              style={selected && !disabled ? { color: accent.text } : undefined}
                             >
                               {event.payment_mode === 'free' || Number(rule.amount) === 0
                                 ? 'GRATIS'
                                 : formatRupiah(rule.amount)}
                             </div>
-                            <div className={`text-[10px] ${selected ? 'text-slate-300' : 'text-slate-500'}`}>
+                            <div
+                              className={`text-[10px] ${selected ? '' : g ? 'text-slate-100/85' : 'text-slate-600'}`}
+                              style={selected && !disabled ? { color: accent.subText } : undefined}
+                            >
                               {disabled
                                 ? latberBlocked
                                   ? 'Kuota Latber Penuh'
@@ -845,9 +901,9 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                   {/* 3. Seksi Jersey — REAKTIF (hilang total bila pilih 'latber') */}
                   {showJerseySection && (
-                    <div className="space-y-5 pt-4 border-t border-black/5 animate-[fadeIn_0.2s_ease-out]">
+                    <div className={`space-y-5 pt-4 border-t ${ui.divider} animate-[fadeIn_0.2s_ease-out]`}>
                       <div className="flex items-center justify-between gap-2 flex-wrap">
-                        <h2 className="font-sans text-base font-black text-slate-900 flex items-center gap-2">
+                        <h2 className={`font-sans text-base font-black flex items-center gap-2 ${ui.heading}`}>
                           <Shirt className="w-4 h-4 text-[#C9A227]" />
                           <span>3. Pilihan Jersey *</span>
                         </h2>
@@ -856,7 +912,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             href={event.size_chart_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="text-xs font-bold text-[#9c7811] hover:underline inline-flex items-center gap-1"
+                            className={`text-xs font-bold hover:underline inline-flex items-center gap-1 ${ui.accentPrice}`}
                           >
                             <span>Lihat Size Chart</span>
                             <ExternalLink className="w-3 h-3" />
@@ -866,7 +922,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                       {/* Jersey Type */}
                       <div className="space-y-2">
-                        <span className="text-xs font-bold text-slate-700 block">Jersey Type *</span>
+                        <span className={`text-xs font-bold block ${ui.label}`}>Jersey Type *</span>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           {typeRules.map((t) => {
                             const selected = jerseyType === t.item_key;
@@ -878,13 +934,16 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                   setJerseyType(t.item_key as LatberJerseyType);
                                   markTouched('jersey_type');
                                 }}
-                                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${selected
-                                    ? 'bg-amber-50 border-[#C9A227] text-slate-900'
-                                    : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
-                                  }`}
+                                style={selected ? accentFillStyle : undefined}
+                                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                                  selected ? 'shadow-sm' : ui.optionIdle
+                                }`}
                               >
                                 <div className="text-xs font-extrabold">{t.label}</div>
-                                <div className="text-[11px] font-mono font-bold text-[#9c7811]">
+                                <div
+                                  className={`text-[11px] font-mono font-bold ${selected ? '' : ui.accentPrice}`}
+                                  style={selected ? { color: accent.subText } : undefined}
+                                >
                                   {formatFeeBadge(t.amount)}
                                 </div>
                               </button>
@@ -892,7 +951,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                           })}
                         </div>
                         {showErr('jersey_type') && (
-                          <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                          <p className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                             <AlertCircle className="w-3.5 h-3.5" />
                             <span>{fieldErrors.jersey_type}</span>
                           </p>
@@ -901,7 +960,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                       {/* Ukuran Jersey */}
                       <div className="space-y-2.5">
-                        <span className="text-xs font-bold text-slate-700 block">Ukuran Jersey *</span>
+                        <span className={`text-xs font-bold block ${ui.label}`}>Ukuran Jersey *</span>
                         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                           {sizeRules.map((s) => {
                             const isCustomOption = s.item_key === 'CUSTOM';
@@ -917,16 +976,18 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                   }
                                   markTouched('ukuran_jersey');
                                 }}
-                                className={`py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer ${selected
-                                    ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
-                                    : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
+                                style={selected ? accentFillStyle : undefined}
+                                className={`py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer ${selected ? ui.optionSelected : ui.optionIdle
                                   }`}
                               >
                                 <div className="text-sm font-black font-mono">
                                   {isCustomOption ? 'Custom' : s.item_key}
                                 </div>
                                 {Number(s.amount) !== 0 && (
-                                  <div className={`text-[9px] font-mono font-bold ${selected ? 'text-amber-200' : 'text-[#9c7811]'}`}>
+                                  <div
+                                    className={`text-[9px] font-mono font-bold ${selected ? '' : ui.accentPrice}`}
+                                    style={selected ? { color: accent.subText } : undefined}
+                                  >
                                     {isCustomOption ? `${formatFeeBadge(s.amount)}/XL` : formatFeeBadge(s.amount)}
                                   </div>
                                 )}
@@ -936,12 +997,18 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         </div>
 
                         {ukuranJersey === 'CUSTOM' && (
-                          <div className="rounded-2xl bg-amber-50/70 border border-amber-300/80 p-3.5 space-y-2.5 animate-[fadeIn_0.2s_ease-out]">
+                          <div
+                            className={`rounded-2xl p-3.5 space-y-2.5 animate-[fadeIn_0.2s_ease-out] border ${
+                              g
+                                ? 'bg-white/15 backdrop-blur-md border-[#ffd56b]/45'
+                                : 'bg-amber-50/70 border-amber-300/80'
+                            }`}
+                          >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
-                              <label htmlFor="lb-custom-size" className="text-xs font-bold text-slate-800">
+                              <label htmlFor="lb-custom-size" className={`text-xs font-bold ${ui.heading}`}>
                                 Masukkan Ukuran Custom (Format XL, maks. {LATBER_MAX_XL_SIZE}XL) *
                               </label>
-                              <span className="text-[10px] font-mono font-bold text-[#9c7811]">
+                              <span className={`text-[10px] font-mono font-bold ${ui.accentPrice}`}>
                                 {formatFeeBadge(customExtraUnitFee)} tiap tambah XL
                               </span>
                             </div>
@@ -964,10 +1031,14 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                       setCustomJerseySize(value);
                                       markTouched('custom_jersey_size');
                                     }}
-                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${active
-                                        ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
-                                        : 'bg-white border-amber-300 text-slate-700 hover:border-[#C9A227]'
-                                      }`}
+                                    style={active ? accentFillStyle : undefined}
+                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${
+                                      active
+                                        ? 'shadow-sm'
+                                        : g
+                                          ? 'bg-white/15 border-white/35 text-white hover:border-[#ffd56b]/70'
+                                          : 'bg-white/80 border-amber-300 text-slate-700 hover:border-[#C9A227]'
+                                    }`}
                                   >
                                     {value} (+{Math.round(extra / 1000)}k)
                                   </button>
@@ -985,15 +1056,20 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                               }}
                               onBlur={() => markTouched('custom_jersey_size')}
                               placeholder={`Contoh: XXL, 3XL, 4XL s/d ${LATBER_MAX_XL_SIZE}XL (atau XXXL)`}
-                              className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm font-mono outline-none transition-all ${showErr('custom_jersey_size')
-                                  ? 'border-rose-500 bg-rose-50/40'
-                                  : 'border-amber-400 focus:border-[#C9A227]'
-                                }`}
+                              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${
+                                showErr('custom_jersey_size') ? ui.inputErr : ui.inputNormal
+                              }`}
                             />
 
                             {customJerseySize.trim() && parsedCustomSize?.normalizedSize && !parsedCustomSize.error && (
-                              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                              <div
+                                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold border px-2.5 py-1 rounded-lg ${
+                                  g
+                                    ? 'text-emerald-100 bg-emerald-500/25 border-emerald-300/45'
+                                    : 'text-emerald-800 bg-emerald-50/90 border-emerald-200'
+                                }`}
+                              >
+                                <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${g ? 'text-emerald-300' : 'text-emerald-600'}`} />
                                 <span>
                                   Tersimpan sebagai <strong className="font-mono">{parsedCustomSize.normalizedSize}</strong>
                                   {' • '}
@@ -1005,7 +1081,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             )}
 
                             {showErr('custom_jersey_size') && (
-                              <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                              <p className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                                 <span>{fieldErrors.custom_jersey_size}</span>
                               </p>
@@ -1014,7 +1090,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         )}
 
                         {showErr('ukuran_jersey') && (
-                          <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                          <p className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                             <AlertCircle className="w-3.5 h-3.5" />
                             <span>{fieldErrors.ukuran_jersey}</span>
                           </p>
@@ -1024,7 +1100,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   )}
 
                   {submitErr && (
-                    <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2">
+                    <div className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${ui.errBox}`}>
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{submitErr}</span>
                     </div>
@@ -1033,7 +1109,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   <button
                     type="submit"
                     disabled={submitting || !registrasiType}
-                    className="w-full py-3.5 px-6 rounded-2xl bg-[#0d1c32] hover:bg-slate-800 text-[#ffd56b] border-2 border-[#C9A227] text-sm font-black shadow-lg transition-all cursor-pointer disabled:opacity-50"
+                    style={accentFillStyle}
+                    className={`w-full py-3.5 px-6 rounded-2xl text-sm font-black cursor-pointer disabled:opacity-50 ${ui.submitBtn}`}
                   >
                     {submitting
                       ? 'Menyimpan Pendaftaran...'
@@ -1045,61 +1122,61 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                 {/* Desktop Sticky Ringkasan Biaya */}
                 <div className="lg:col-span-1">
-                  <div className="lg:sticky lg:top-8 rounded-3xl bg-white border border-black/10 p-6 shadow-md space-y-4">
-                    <h3 className="font-sans text-sm font-black uppercase tracking-wider text-slate-900">
+                  <div className={`lg:sticky lg:top-8 rounded-3xl p-6 space-y-4 ${ui.pricingCard}`}>
+                    <h3 className={`font-sans text-sm font-black uppercase tracking-wider ${ui.heading}`}>
                       Ringkasan Biaya
                     </h3>
 
                     {!individuCalc ? (
-                      <p className="text-xs text-slate-500">Pilih paket registrasi untuk melihat rincian biaya.</p>
+                      <p className={`text-xs ${ui.hint}`}>Pilih paket registrasi untuk melihat rincian biaya.</p>
                     ) : (
                       <div className="space-y-2.5 text-xs">
                         <div className="flex justify-between">
-                          <span className="text-slate-600">
+                          <span className={ui.mutedText}>
                             {getLatberRuleLabel(rules, 'registration', individuCalc.item.registrasi_type)}
                           </span>
-                          <span className="font-mono font-bold text-slate-900">
+                          <span className={`font-mono font-bold ${ui.moneyText}`}>
                             {formatRupiah(individuCalc.item.base_amount)}
                           </span>
                         </div>
                         {showJerseySection && (
                           <>
                             <div className="flex justify-between">
-                              <span className="text-slate-600">
+                              <span className={ui.mutedText}>
                                 Tipe ({jerseyType ? getLatberRuleLabel(rules, 'jersey_type', jerseyType) : 'belum dipilih'})
                               </span>
-                              <span className="font-mono font-semibold text-slate-800">
+                              <span className={`font-mono font-semibold ${ui.moneySubText}`}>
                                 {formatRupiah(individuCalc.item.jersey_type_fee)}
                               </span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-slate-600">
+                              <span className={ui.mutedText}>
                                 Ukuran (
                                 {individuCalc.item.ukuran_jersey ||
                                   (ukuranJersey === 'CUSTOM' ? 'belum valid' : 'belum dipilih')}
                                 )
                               </span>
-                              <span className="font-mono font-semibold text-slate-800">
+                              <span className={`font-mono font-semibold ${ui.moneySubText}`}>
                                 {formatRupiah(individuCalc.item.jersey_size_fee)}
                               </span>
                             </div>
                           </>
                         )}
                         <div className="flex justify-between">
-                          <span className="text-slate-600">Biaya Admin</span>
-                          <span className="font-mono font-semibold text-slate-800">
+                          <span className={ui.mutedText}>Biaya Admin</span>
+                          <span className={`font-mono font-semibold ${ui.moneySubText}`}>
                             {formatRupiah(individuCalc.order.adminFee)}
                           </span>
                         </div>
-                        <div className="pt-3 border-t border-black/10 flex justify-between items-baseline">
-                          <span className="text-sm font-black text-slate-900">Total Bayar</span>
-                          <span className="text-xl font-black font-mono text-[#9c7811]">
+                        <div className={`pt-3 border-t flex justify-between items-baseline ${ui.dividerStrong}`}>
+                          <span className={`text-sm font-black ${ui.heading}`}>Total Bayar</span>
+                          <span className={`text-xl font-black font-mono ${ui.accentPrice}`}>
                             {individuCalc.order.isFree
                               ? 'GRATIS'
                               : formatRupiah(individuCalc.order.totalPayment)}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-500 pt-1 leading-relaxed">
+                        <p className={`text-[11px] pt-1 leading-relaxed ${ui.hint}`}>
                           {individuCalc.order.isFree
                             ? 'Tidak memerlukan pembayaran. Data langsung tercatat terdaftar.'
                             : event.payment_mode === 'manual_transfer'
@@ -1115,20 +1192,21 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
             {/* ================= MODE KOMUNITAS / BULK (EXCEL MIN. 5 ORG) ================= */}
             {mode === 'bulk' && (
-              <form onSubmit={handleSubmitBulk} className="bg-white border border-black/10 rounded-3xl p-6 sm:p-8 space-y-6 shadow-md">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-black/5 pb-4">
+              <form onSubmit={handleSubmitBulk} className={`rounded-3xl p-6 sm:p-8 space-y-6 ${ui.card}`}>
+                <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4 ${ui.divider}`}>
                   <div>
-                    <h2 className="font-sans text-base sm:text-lg font-black text-slate-900">
+                    <h2 className={`font-sans text-base sm:text-lg font-black ${ui.heading}`}>
                       Pendaftaran Komunitas / Bulk (Minimal {LATBER_BULK_MIN_PARTICIPANTS} Orang)
                     </h2>
-                    <p className="text-xs text-slate-500">
-                      1 transaksi pembayaran untuk seluruh anggota rombongan. <strong className="text-emerald-700">Biaya admin Rp 0.</strong>
+                    <p className={`text-xs ${ui.hint}`}>
+                      1 transaksi pembayaran untuk seluruh anggota rombongan.{' '}
+                      <strong className={g ? 'text-emerald-200' : 'text-emerald-700'}>Biaya admin Rp 0.</strong>
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => downloadLatberExcelTemplate(event.title)}
-                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+                    className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold inline-flex items-center justify-center gap-2 shrink-0 cursor-pointer shadow-md"
                   >
                     <Download className="w-4 h-4" />
                     <span>Download Template Excel</span>
@@ -1138,45 +1216,49 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 {/* Data PIC */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-700">Nama PIC / Koordinator *</label>
+                    <label className={`font-bold ${ui.label}`}>Nama PIC / Koordinator *</label>
                     <input
                       required
                       value={picName}
                       onChange={(e) => setPicName(e.target.value)}
                       placeholder="Nama penanggung jawab"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#C9A227] outline-none"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border outline-none ${ui.inputNormal}`}
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-700">Nama Komunitas / Tim *</label>
+                    <label className={`font-bold ${ui.label}`}>Nama Komunitas / Tim *</label>
                     <input
                       required
                       value={communityName}
                       onChange={(e) => setCommunityName(e.target.value)}
                       placeholder="Contoh: Mojokerto Runners"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 focus:border-[#C9A227] outline-none"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border outline-none ${ui.inputNormal}`}
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="font-bold text-slate-700">No. WhatsApp PIC *</label>
+                    <label className={`font-bold ${ui.label}`}>No. WhatsApp PIC *</label>
                     <input
                       required
                       type="tel"
                       value={picWhatsapp}
                       onChange={(e) => setPicWhatsapp(e.target.value)}
                       placeholder="081234567890"
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono focus:border-[#C9A227] outline-none"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border font-mono outline-none ${ui.inputNormal}`}
                     />
                   </div>
                 </div>
 
                 {/* Upload Excel */}
-                <div className="rounded-2xl bg-slate-50 border-2 border-dashed border-slate-300 p-5 space-y-3">
+                <div
+                  className={`rounded-2xl border-2 border-dashed p-5 space-y-3 ${
+                    g ? 'bg-white/15 border-white/40' : 'bg-slate-50 border-slate-300'
+                  }`}
+                >
                   <div className="flex items-start gap-3">
-                    <FileSpreadsheet className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
+                    <FileSpreadsheet className={`w-6 h-6 shrink-0 mt-0.5 ${g ? 'text-emerald-300' : 'text-emerald-600'}`} />
                     <div className="text-xs space-y-1">
-                      <p className="font-bold text-slate-900">Upload File Excel (.xlsx / .xls)</p>
-                      <p className="text-slate-500">
+                      <p className={`font-bold ${ui.heading}`}>Upload File Excel (.xlsx / .xls)</p>
+                      <p className={ui.hint}>
                         Isi minimal <strong>{LATBER_BULK_MIN_PARTICIPANTS} peserta</strong>. Baris yang memilih <strong>Latber</strong> saja otomatis mengabaikan kolom Ukuran &amp; Tipe Jersey.
                       </p>
                     </div>
@@ -1185,15 +1267,17 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     type="file"
                     accept=".xlsx,.xls"
                     onChange={handleExcelUpload}
-                    className="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0d1c32] file:text-[#ffd56b] hover:file:bg-slate-800 cursor-pointer"
+                    className={`block w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0d1c32] file:text-[#ffd56b] hover:file:bg-slate-800 cursor-pointer ${
+                      g ? 'text-white' : 'text-slate-700'
+                    }`}
                   />
                   {bulkFileName && (
-                    <p className="text-[11px] font-semibold text-slate-600">
-                      File terpilih: <span className="font-mono text-slate-900">{bulkFileName}</span>
+                    <p className={`text-[11px] font-semibold ${ui.mutedText}`}>
+                      File terpilih: <span className={`font-mono ${ui.heading}`}>{bulkFileName}</span>
                     </p>
                   )}
                   {bulkParseErr && (
-                    <p className="text-xs text-rose-700 font-semibold flex items-center gap-1.5">
+                    <p className={`text-xs font-semibold flex items-center gap-1.5 ${ui.errText}`}>
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{bulkParseErr}</span>
                     </p>
@@ -1204,26 +1288,26 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 {bulkRows.length > 0 && (
                   <div className="space-y-4">
                     <div className="flex flex-wrap gap-2 text-[11px] font-bold">
-                      <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-800">
+                      <span className="px-3 py-1 rounded-full bg-white/75 text-slate-800 border border-slate-300/60">
                         Total Baris: {bulkRows.length}
                       </span>
-                      <span className="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800">
+                      <span className="px-3 py-1 rounded-full bg-emerald-100/90 text-emerald-800">
                         Valid: {bulkSummary.validRows.length}
                       </span>
                       {bulkSummary.invalidRows.length > 0 && (
-                        <span className="px-3 py-1 rounded-full bg-rose-100 text-rose-800">
+                        <span className="px-3 py-1 rounded-full bg-rose-100/90 text-rose-800">
                           Error: {bulkSummary.invalidRows.length}
                         </span>
                       )}
                       {bulkSummary.validRows.length < LATBER_BULK_MIN_PARTICIPANTS && (
-                        <span className="px-3 py-1 rounded-full bg-amber-100 text-amber-900">
+                        <span className="px-3 py-1 rounded-full bg-amber-100/90 text-amber-900">
                           Minimal {LATBER_BULK_MIN_PARTICIPANTS} peserta valid!
                         </span>
                       )}
                     </div>
 
                     {(bulkSummary.quotaLatberExceeded || bulkSummary.quotaJerseyExceeded) && (
-                      <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-semibold">
+                      <div className={`p-3 rounded-xl border text-xs font-semibold ${ui.errBox}`}>
                         {bulkSummary.quotaLatberExceeded &&
                           `Slot Latber tidak mencukupi (butuh ${bulkSummary.neededLatber}, sisa ${quota?.remaining_latber}). `}
                         {bulkSummary.quotaJerseyExceeded &&
@@ -1231,10 +1315,14 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       </div>
                     )}
 
-                    <div className="rounded-2xl border border-black/10 overflow-x-auto">
+                    <div className={`rounded-2xl border overflow-x-auto ${g ? 'border-white/25' : 'border-black/10'}`}>
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
-                          <tr className="bg-slate-50 border-b border-black/10 text-[11px] text-slate-500">
+                          <tr
+                            className={`border-b text-[11px] ${
+                              g ? 'bg-white/20 border-white/25 text-white' : 'bg-slate-50 border-black/10 text-slate-500'
+                            }`}
+                          >
                             <th className="py-2.5 px-3">Baris</th>
                             <th className="py-2.5 px-3">Nama</th>
                             <th className="py-2.5 px-3">Gender</th>
@@ -1244,21 +1332,29 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             <th className="py-2.5 px-3">Status</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-black/5">
+                        <tbody className={`divide-y ${g ? 'divide-white/20' : 'divide-black/5'}`}>
                           {bulkRows.map((row) => (
                             <tr
                               key={row.rowNumber}
-                              className={row.isValid ? 'bg-white' : 'bg-rose-50/60'}
+                              className={
+                                row.isValid
+                                  ? g
+                                    ? 'bg-white/10'
+                                    : 'bg-white'
+                                  : g
+                                    ? 'bg-rose-500/25'
+                                    : 'bg-rose-50/60'
+                              }
                             >
-                              <td className="py-2.5 px-3 font-mono text-slate-500">#{row.rowNumber}</td>
-                              <td className="py-2.5 px-3 font-semibold text-slate-900">{row.nama_lengkap}</td>
-                              <td className="py-2.5 px-3 text-slate-600">{row.jenis_kelamin || '-'}</td>
-                              <td className="py-2.5 px-3 text-slate-700">
+                              <td className={`py-2.5 px-3 font-mono ${ui.hint}`}>#{row.rowNumber}</td>
+                              <td className={`py-2.5 px-3 font-semibold ${ui.heading}`}>{row.nama_lengkap}</td>
+                              <td className={`py-2.5 px-3 ${ui.mutedText}`}>{row.jenis_kelamin || '-'}</td>
+                              <td className={`py-2.5 px-3 ${ui.label}`}>
                                 {row.registrasi_type
                                   ? getLatberRuleLabel(rules, 'registration', row.registrasi_type)
                                   : '-'}
                               </td>
-                              <td className="py-2.5 px-3 text-slate-600">
+                              <td className={`py-2.5 px-3 ${ui.mutedText}`}>
                                 {row.registrasi_type === 'latber'
                                   ? '-'
                                   : row.jersey_type && row.ukuran_jersey
@@ -1267,7 +1363,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                         {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)} /{' '}
                                         <strong className="font-mono">{row.ukuran_jersey}</strong>
                                         {row.jersey_size_fee > 0 && (
-                                          <span className="ml-1 text-[10px] font-mono text-[#9c7811]">
+                                          <span className={`ml-1 text-[10px] font-mono ${ui.accentPrice}`}>
                                             ({formatFeeBadge(row.jersey_size_fee)})
                                           </span>
                                         )}
@@ -1275,16 +1371,16 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                     )
                                     : '-'}
                               </td>
-                              <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
+                              <td className={`py-2.5 px-3 text-right font-mono font-bold ${ui.moneyText}`}>
                                 {row.isValid ? formatRupiah(row.total_amount) : '-'}
                               </td>
                               <td className="py-2.5 px-3">
                                 {row.isValid ? (
-                                  <span className="text-emerald-700 font-bold inline-flex items-center gap-1">
+                                  <span className={`font-bold inline-flex items-center gap-1 ${g ? 'text-emerald-200' : 'text-emerald-700'}`}>
                                     <CheckCircle2 className="w-3.5 h-3.5" /> OK
                                   </span>
                                 ) : (
-                                  <span className="text-rose-700 text-[11px] font-semibold">
+                                  <span className={`text-[11px] font-semibold ${ui.errText}`}>
                                     {row.errors.join(' ')}
                                   </span>
                                 )}
@@ -1295,14 +1391,18 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       </table>
                     </div>
 
-                    <div className="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                      <div className="text-xs text-amber-900">
+                    <div
+                      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                        g ? 'bg-white/20 border-[#ffd56b]/45' : 'bg-amber-50 border-amber-200'
+                      }`}
+                    >
+                      <div className={`text-xs ${g ? 'text-white' : 'text-amber-900'}`}>
                         <div className="font-bold">Total Rombongan ({bulkSummary.validRows.length} peserta)</div>
-                        <div className="text-[11px] text-emerald-700 font-semibold">
+                        <div className={`text-[11px] font-semibold ${g ? 'text-emerald-200' : 'text-emerald-700'}`}>
                           Biaya admin mode Bulk: Rp 0
                         </div>
                       </div>
-                      <div className="text-2xl font-black font-mono text-[#9c7811]">
+                      <div className={`text-2xl font-black font-mono ${ui.accentPrice}`}>
                         {bulkSummary.order.isFree
                           ? 'GRATIS'
                           : formatRupiah(bulkSummary.order.totalPayment)}
@@ -1312,7 +1412,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 )}
 
                 {submitErr && (
-                  <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 font-semibold flex items-center gap-2">
+                  <div className={`p-3.5 rounded-xl border text-xs font-semibold flex items-center gap-2 ${ui.errBox}`}>
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>{submitErr}</span>
                   </div>
@@ -1321,7 +1421,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 <button
                   type="submit"
                   disabled={bulkSubmitting || !bulkSummary.canSubmit}
-                  className="w-full py-3.5 px-6 rounded-2xl bg-[#0d1c32] hover:bg-slate-800 text-[#ffd56b] border-2 border-[#C9A227] text-sm font-black shadow-lg inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  style={accentFillStyle}
+                  className={`w-full py-3.5 px-6 rounded-2xl text-sm font-black inline-flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 ${ui.submitBtn}`}
                 >
                   <Upload className="w-4 h-4" />
                   <span>

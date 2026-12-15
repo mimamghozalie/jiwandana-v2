@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServiceClient } from '@/lib/supabaseClient';
 import {
   DEFAULT_LATBER_PRICING_RULES,
+  normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
   slugifyLatberTitle,
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
           banner_bg_color: normalizeBannerBgColor(src.banner_bg_color),
           banner_fit: normalizeBannerFit(src.banner_fit),
           detail_bg_url: src.detail_bg_url || null,
+          accent_color: normalizeAccentColor(src.accent_color),
           size_chart_url: src.size_chart_url,
           quota_latber: src.quota_latber,
           quota_jersey: src.quota_jersey,
@@ -187,6 +189,7 @@ export async function POST(request: NextRequest) {
         banner_bg_color: normalizeBannerBgColor(body.banner_bg_color),
         banner_fit: normalizeBannerFit(body.banner_fit),
         detail_bg_url: body.detail_bg_url ? String(body.detail_bg_url).trim() : null,
+        accent_color: normalizeAccentColor(body.accent_color),
         size_chart_url: body.size_chart_url ? String(body.size_chart_url).trim() : null,
         quota_latber: body.quota_latber === '' || body.quota_latber === null || body.quota_latber === undefined ? null : Number(body.quota_latber),
         quota_jersey: body.quota_jersey === '' || body.quota_jersey === null || body.quota_jersey === undefined ? null : Number(body.quota_jersey),

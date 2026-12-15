@@ -19,9 +19,13 @@ import {
   X,
 } from 'lucide-react';
 import {
+  DEFAULT_LATBER_ACCENT_COLOR,
   DEFAULT_LATBER_BANNER_BG,
+  LATBER_ACCENT_COLOR_PRESETS,
   LATBER_BANNER_BG_PRESETS,
+  expandHexColor,
   formatRupiah,
+  normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
   slugifyLatberTitle,
@@ -39,6 +43,7 @@ interface AdminLatberItem {
   banner_bg_color?: string | null;
   banner_fit?: LatberBannerFit | null;
   detail_bg_url?: string | null;
+  accent_color?: string | null;
   payment_mode: LatberPaymentMode;
   admin_fee: number;
   is_active: boolean;
@@ -75,6 +80,7 @@ export default function AdminLatberListClient() {
   const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
   const [formBannerFit, setFormBannerFit] = useState<LatberBannerFit>('contain');
   const [formDetailBgUrl, setFormDetailBgUrl] = useState('');
+  const [formAccentColor, setFormAccentColor] = useState(DEFAULT_LATBER_ACCENT_COLOR);
 
   const toColorInputValue = (raw: string) => {
     const normalized = normalizeBannerBgColor(raw);
@@ -146,6 +152,7 @@ export default function AdminLatberListClient() {
           banner_bg_color: normalizeBannerBgColor(formBannerBgColor),
           banner_fit: normalizeBannerFit(formBannerFit),
           detail_bg_url: formDetailBgUrl.trim() || null,
+          accent_color: normalizeAccentColor(formAccentColor),
           is_active: true,
           is_registration_open: true,
         }),
@@ -166,6 +173,7 @@ export default function AdminLatberListClient() {
       setFormBannerBgColor(DEFAULT_LATBER_BANNER_BG);
       setFormBannerFit('contain');
       setFormDetailBgUrl('');
+      setFormAccentColor(DEFAULT_LATBER_ACCENT_COLOR);
       fetchEvents();
     } catch (err: any) {
       showToast('error', err.message || 'Gagal membuat event.');
@@ -600,6 +608,47 @@ export default function AdminLatberListClient() {
                     <p className="text-[10px] text-slate-400">
                       Pilih <strong>Logo / Utuh</strong> agar logo tidak terpotong; <strong>Foto Penuh</strong> untuk foto landscape.
                     </p>
+                  </div>
+                </div>
+                <div className="space-y-1.5 pt-1">
+                  <label className="font-bold text-slate-300">Warna Aksen Tombol &amp; Pilihan Aktif</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={expandHexColor(formAccentColor, DEFAULT_LATBER_ACCENT_COLOR)}
+                      onChange={(e) => setFormAccentColor(e.target.value)}
+                      className="w-10 h-9 rounded-lg bg-transparent border border-white/20 cursor-pointer shrink-0 p-0.5"
+                      title="Pilih warna aksen tombol"
+                    />
+                    <input
+                      value={formAccentColor}
+                      onChange={(e) => setFormAccentColor(e.target.value)}
+                      placeholder="#39ff14"
+                      className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-0.5">
+                    {LATBER_ACCENT_COLOR_PRESETS.map((preset) => {
+                      const active = normalizeAccentColor(formAccentColor) === preset.hex;
+                      return (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          onClick={() => setFormAccentColor(preset.hex)}
+                          className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer transition-all ${
+                            active
+                              ? 'border-[#e9c176] bg-[#e9c176]/15 text-[#e9c176]'
+                              : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                          }`}
+                        >
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
               </div>

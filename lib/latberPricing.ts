@@ -26,6 +26,7 @@ export interface LatberEventRecord {
   banner_bg_color?: string | null;
   banner_fit?: LatberBannerFit | null;
   detail_bg_url?: string | null;
+  accent_color?: string | null;
   size_chart_url: string | null;
   quota_latber: number | null;
   quota_jersey: number | null;
@@ -235,6 +236,63 @@ export function normalizeBannerBgColor(raw: unknown): string {
 
 export function normalizeBannerFit(raw: unknown): LatberBannerFit {
   return raw === 'cover' ? 'cover' : 'contain';
+}
+
+export const DEFAULT_LATBER_ACCENT_COLOR = '#39ff14';
+export const LATBER_ACCENT_COLOR_PRESETS = [
+  { label: 'Hijau Neon', hex: '#39ff14' },
+  { label: 'Navy', hex: '#0d1c32' },
+  { label: 'Emas', hex: '#c9a227' },
+  { label: 'Biru Elektrik', hex: '#0ea5e9' },
+  { label: 'Merah Trail', hex: '#ef4444' },
+] as const;
+
+export function normalizeAccentColor(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.test(s)) return s.toLowerCase();
+  return DEFAULT_LATBER_ACCENT_COLOR;
+}
+
+export function expandHexColor(raw: string | null | undefined, fallback = DEFAULT_LATBER_ACCENT_COLOR): string {
+  const s = String(raw ?? '').trim().toLowerCase();
+  if (/^#[0-9a-f]{6}$/.test(s)) return s;
+  if (/^#[0-9a-f]{3}$/.test(s)) {
+    return `#${s[1]}${s[1]}${s[2]}${s[2]}${s[3]}${s[3]}`;
+  }
+  return fallback;
+}
+
+/**
+ * Menghitung warna teks kontras otomatis di atas accent_color (WCAG relative luminance).
+ * Warna terang (mis. hijau neon #39ff14) -> teks gelap (#0b1220).
+ * Warna gelap (mis. navy #0d1c32) -> teks emas/terang (#ffd56b).
+ */
+export function getAccentContrastColors(rawAccent: unknown): {
+  bg: string;
+  text: string;
+  subText: string;
+  glowShadow: string;
+  textShadow: string;
+  isLight: boolean;
+} {
+  const bg = expandHexColor(normalizeAccentColor(rawAccent), DEFAULT_LATBER_ACCENT_COLOR);
+  const r = parseInt(bg.slice(1, 3), 16);
+  const g = parseInt(bg.slice(3, 5), 16);
+  const b = parseInt(bg.slice(5, 7), 16);
+  const toLin = (v: number) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  };
+  const luminance = 0.2126 * toLin(r) + 0.7152 * toLin(g) + 0.0722 * toLin(b);
+  const isLight = luminance > 0.35;
+  return {
+    bg,
+    text: '#ffffff',
+    subText: 'rgba(255, 255, 255, 0.92)',
+    glowShadow: `0 0 12px rgba(${r}, ${g}, ${b}, 0.8), 0 0 28px rgba(${r}, ${g}, ${b}, 0.48), inset 0 0 10px rgba(255, 255, 255, 0.25)`,
+    textShadow: '0 1px 3px rgba(0, 0, 0, 0.45)',
+    isLight,
+  };
 }
 
 export const LATBER_BULK_MIN_PARTICIPANTS = 5;
