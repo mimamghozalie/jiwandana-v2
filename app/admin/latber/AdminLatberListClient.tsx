@@ -44,6 +44,7 @@ interface AdminLatberItem {
   banner_fit?: LatberBannerFit | null;
   detail_bg_url?: string | null;
   accent_color?: string | null;
+  owner_event?: string | null;
   payment_mode: LatberPaymentMode;
   admin_fee: number;
   is_active: boolean;
@@ -76,6 +77,7 @@ export default function AdminLatberListClient() {
     'Bank BCA\nNo. Rek: 0000000000\nAtas Nama: Jiwandana Event Organizer'
   );
   const [formWa, setFormWa] = useState('6285186151653');
+  const [formOwnerEvent, setFormOwnerEvent] = useState('');
   const [formBannerUrl, setFormBannerUrl] = useState('');
   const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
   const [formBannerFit, setFormBannerFit] = useState<LatberBannerFit>('contain');
@@ -148,6 +150,7 @@ export default function AdminLatberListClient() {
           admin_fee: Number(formAdminFee) || 0,
           manual_payment_info: formManualInfo.trim() || null,
           whatsapp_contact: formWa.trim() || null,
+          owner_event: formOwnerEvent.trim() || null,
           banner_url: formBannerUrl.trim() || null,
           banner_bg_color: normalizeBannerBgColor(formBannerBgColor),
           banner_fit: normalizeBannerFit(formBannerFit),
@@ -174,6 +177,7 @@ export default function AdminLatberListClient() {
       setFormBannerFit('contain');
       setFormDetailBgUrl('');
       setFormAccentColor(DEFAULT_LATBER_ACCENT_COLOR);
+      setFormOwnerEvent('');
       fetchEvents();
     } catch (err: any) {
       showToast('error', err.message || 'Gagal membuat event.');
@@ -521,14 +525,25 @@ export default function AdminLatberListClient() {
                 />
               </div>
 
-              <div className="space-y-1">
-                <label className="font-bold text-slate-300">No. WhatsApp Panitia</label>
-                <input
-                  value={formWa}
-                  onChange={(e) => setFormWa(e.target.value)}
-                  placeholder="6285186151653"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
-                />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">No. WhatsApp Panitia</label>
+                  <input
+                    value={formWa}
+                    onChange={(e) => setFormWa(e.target.value)}
+                    placeholder="6285186151653"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">No. WA Owner Event (Sponsorship)</label>
+                  <input
+                    value={formOwnerEvent}
+                    onChange={(e) => setFormOwnerEvent(e.target.value)}
+                    placeholder="Opsional (kosong = pakai WA panitia)"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+                  />
+                </div>
               </div>
 
               <div className="space-y-3 pt-2 border-t border-white/10">

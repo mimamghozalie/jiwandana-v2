@@ -18,7 +18,7 @@ import {
   ExternalLink,
   FileSpreadsheet,
   Handshake,
-  MessageCircle,
+  Tag,
 } from 'lucide-react';
 import {
   DEFAULT_LATBER_EXTRA_XL_FEE,
@@ -50,6 +50,7 @@ import {
   parseAndValidateLatberExcel,
 } from '@/lib/latberExcelTemplate';
 import LatberPaymentPanel, { type LatberPaymentViewData } from '@/components/latber/LatberPaymentPanel';
+import LatberSponsorshipModal from '@/components/latber/LatberSponsorshipModal';
 
 interface QuotaInfo {
   used_latber: number;
@@ -74,6 +75,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
   // Active payment screen (post-submit)
   const [activePayment, setActivePayment] = useState<LatberPaymentViewData | null>(null);
+  const [isSponsorModalOpen, setIsSponsorModalOpen] = useState(false);
 
   // Registration mode
   const [mode, setMode] = useState<'individu' | 'bulk'>('individu');
@@ -1442,55 +1444,63 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
         {/* Footer Open Slot Sponsorship */}
         {(() => {
-          const sponsorWa = normalizeWhatsapp(event.whatsapp_contact || '6285186151653');
-          const sponsorWaText = encodeURIComponent(
-            `Halo panitia ${event.title}, saya tertarik dengan *Open Slot Sponsorship*. Mohon info paket dan ketersediaannya.`
+          const sponsorWa = normalizeWhatsapp(
+            event.owner_event || event.whatsapp_contact || '6285186151653'
           );
           return (
-            <footer className="w-full pt-4">
-              <div
-                className={`rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 ${ui.card}`}
-              >
-                <div className="space-y-1.5 max-w-xl">
-                  <div
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest border ${
-                      g
-                        ? 'bg-white/15 border-white/35 text-white'
-                        : 'bg-[#C9A227]/15 border-[#C9A227]/35 text-[#9c7811]'
-                    }`}
-                  >
-                    <Handshake className="w-3.5 h-3.5" />
-                    <span>Sponsorship</span>
+            <>
+              <footer className="w-full pt-4">
+                <div
+                  className={`rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-5 ${ui.card}`}
+                >
+                  <div className="space-y-1.5 max-w-xl">
+                    <div
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest border ${
+                        g
+                          ? 'bg-white/15 border-white/35 text-white'
+                          : 'bg-[#C9A227]/15 border-[#C9A227]/35 text-[#9c7811]'
+                      }`}
+                    >
+                      <Handshake className="w-3.5 h-3.5" />
+                      <span>Sponsorship</span>
+                    </div>
+                    <h2 className={`font-sans text-lg sm:text-xl font-black tracking-tight ${ui.heading}`}>
+                      Open Slot Sponsorship
+                    </h2>
+                    <p className={`text-xs sm:text-sm leading-relaxed ${ui.mutedText}`}>
+                      Tertarik berkolaborasi dan memperkenalkan brand kamu di{' '}
+                      <strong className={ui.heading}>{event.title}</strong>? Lihat pilihan paket sponsorship yang tersedia.
+                    </p>
                   </div>
-                  <h2 className={`font-sans text-lg sm:text-xl font-black tracking-tight ${ui.heading}`}>
-                    Open Slot Sponsorship
-                  </h2>
-                  <p className={`text-xs sm:text-sm leading-relaxed ${ui.mutedText}`}>
-                    Tertarik berkolaborasi dan memperkenalkan brand kamu di{' '}
-                    <strong className={ui.heading}>{event.title}</strong>? Hubungi panitia untuk info slot sponsorship yang tersedia.
-                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsSponsorModalOpen(true)}
+                    style={accentFillStyle}
+                    className="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0 border-2 hover:brightness-110 transition-all cursor-pointer"
+                  >
+                    <Tag className="w-4 h-4" />
+                    <span>Lihat Price List</span>
+                  </button>
                 </div>
 
-                <a
-                  href={`https://wa.me/${sponsorWa}?text=${sponsorWaText}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={accentFillStyle}
-                  className="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 shrink-0 border-2 hover:brightness-110 transition-all"
+                <p
+                  className={`text-center text-[11px] mt-5 font-sans ${
+                    g ? 'text-slate-200/75 drop-shadow-sm' : 'text-slate-500'
+                  }`}
                 >
-                  <MessageCircle className="w-4 h-4" />
-                  <span>Hubungi via WhatsApp</span>
-                </a>
-              </div>
+                  © 2026 JIWANDANA Event Organizer
+                </p>
+              </footer>
 
-              <p
-                className={`text-center text-[11px] mt-5 font-sans ${
-                  g ? 'text-slate-200/75 drop-shadow-sm' : 'text-slate-500'
-                }`}
-              >
-                © 2026 JIWANDANA Event Organizer
-              </p>
-            </footer>
+              <LatberSponsorshipModal
+                isOpen={isSponsorModalOpen}
+                onClose={() => setIsSponsorModalOpen(false)}
+                eventTitle={event.title}
+                ownerWaNumber={sponsorWa}
+                accentColor={event.accent_color}
+              />
+            </>
           );
         })()}
       </div>

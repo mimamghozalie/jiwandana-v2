@@ -5,6 +5,7 @@ import {
   normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
+  normalizeWhatsapp,
   slugifyLatberTitle,
 } from '@/lib/latberPricing';
 import { isMigrationMissingError } from '@/lib/latberServer';
@@ -123,6 +124,7 @@ export async function POST(request: NextRequest) {
           manual_payment_info: src.manual_payment_info,
           manual_qris_url: src.manual_qris_url,
           whatsapp_contact: src.whatsapp_contact,
+          owner_event: src.owner_event || null,
           is_active: false,
           is_registration_open: false,
         })
@@ -198,6 +200,7 @@ export async function POST(request: NextRequest) {
         manual_payment_info: body.manual_payment_info ? String(body.manual_payment_info).trim() : null,
         manual_qris_url: body.manual_qris_url ? String(body.manual_qris_url).trim() : null,
         whatsapp_contact: body.whatsapp_contact ? String(body.whatsapp_contact).trim() : null,
+        owner_event: body.owner_event ? normalizeWhatsapp(String(body.owner_event)) || null : null,
         is_active: body.is_active !== false,
         is_registration_open: body.is_registration_open !== false,
       })

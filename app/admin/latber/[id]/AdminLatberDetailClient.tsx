@@ -532,12 +532,26 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               </select>
             </div>
             <div className="space-y-1">
-              <label className="font-bold text-slate-300">No. WhatsApp Panitia</label>
+              <label className="font-bold text-slate-300">No. WhatsApp Panitia (Konfirmasi Peserta)</label>
               <input
                 value={event.whatsapp_contact || ''}
                 onChange={(e) => setEvent({ ...event, whatsapp_contact: e.target.value })}
                 className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
               />
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="font-bold text-slate-300">
+                No. WA Owner Event (Khusus Sponsorship)
+              </label>
+              <input
+                value={event.owner_event || ''}
+                onChange={(e) => setEvent({ ...event, owner_event: e.target.value })}
+                placeholder="Contoh: 081234567890 (kosong = otomatis pakai WA panitia)"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none focus:border-[#e9c176]"
+              />
+              <p className="text-[11px] text-slate-400">
+                Dipakai sebagai tujuan WhatsApp saat sponsor memilih paket di popup <strong>Open Slot Sponsorship</strong> pada halaman <span className="font-mono text-slate-300">/latber/{event.slug}</span>.
+              </p>
             </div>
             <div className="space-y-1 md:col-span-2">
               <label className="font-bold text-slate-300">Info Rekening Transfer Manual</label>

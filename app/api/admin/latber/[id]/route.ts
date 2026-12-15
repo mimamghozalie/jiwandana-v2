@@ -4,6 +4,7 @@ import {
   normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
+  normalizeWhatsapp,
   slugifyLatberTitle,
 } from '@/lib/latberPricing';
 
@@ -94,6 +95,9 @@ export async function PATCH(
       }
       if (e.whatsapp_contact !== undefined) {
         updatePayload.whatsapp_contact = e.whatsapp_contact ? String(e.whatsapp_contact).trim() : null;
+      }
+      if (e.owner_event !== undefined) {
+        updatePayload.owner_event = e.owner_event ? normalizeWhatsapp(String(e.owner_event)) || null : null;
       }
       if (e.is_active !== undefined) updatePayload.is_active = Boolean(e.is_active);
       if (e.is_registration_open !== undefined) updatePayload.is_registration_open = Boolean(e.is_registration_open);
