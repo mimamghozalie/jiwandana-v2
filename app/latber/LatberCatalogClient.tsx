@@ -59,24 +59,33 @@ export default function LatberCatalogClient() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f8f8f8] text-slate-900 font-sans pt-28 sm:pt-32 pb-20 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-10">
+    <div className="relative min-h-screen bg-[#0d1c32] text-slate-900 font-sans overflow-hidden pt-28 sm:pt-36 pb-20 sm:pb-24 px-4 sm:px-6">
+      {/* Full-Page WebP Mountain Background */}
+      <img
+        src="/assets/latber-hero-bg.webp"
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-[#0d1c32]/70 via-[#0d1c32]/40 to-[#06111e]/75 pointer-events-none" />
+
+      <div className="relative z-10 max-w-5xl mx-auto space-y-10">
         {/* Hero */}
-        <div className="text-center space-y-3 max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#C9A227]/15 border border-[#C9A227]/30 text-[#9c7811] text-[11px] font-extrabold uppercase tracking-widest">
+        <div className="max-w-2xl mx-auto text-center space-y-3.5">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#C9A227]/25 backdrop-blur-sm border border-[#ffd56b]/50 text-[#ffd56b] text-[11px] font-extrabold uppercase tracking-widest shadow-sm">
             Jiwandana Latber Series
           </div>
-          <h1 className="font-sans text-3xl sm:text-4xl font-black tracking-tight text-slate-900">
+          <h1 className="font-sans text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-md">
             Info Latber
           </h1>
-          <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
+          <p className="text-sm sm:text-base text-slate-100/90 leading-relaxed drop-shadow-sm">
             Pilih seri Latihan Bersama yang sedang dibuka. Tersedia paket Latber, Jersey Only, bundling Latber + Jersey, serta pendaftaran komunitas minimal 5 peserta melalui Excel.
           </p>
         </div>
 
         {/* Loading */}
         {loading && (
-          <div className="py-16 flex flex-col items-center gap-3 text-slate-500">
+          <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-white/40 shadow-2xl py-16 flex flex-col items-center gap-3 text-slate-600">
             <RefreshCw className="w-7 h-7 text-[#C9A227] animate-spin" />
             <span className="text-xs font-semibold">Memuat jadwal Latber...</span>
           </div>
@@ -84,7 +93,7 @@ export default function LatberCatalogClient() {
 
         {/* Error */}
         {!loading && errorMsg && (
-          <div className="rounded-2xl bg-amber-50 border border-amber-200 p-5 text-xs text-amber-900 flex items-start gap-2.5">
+          <div className="rounded-2xl bg-amber-50/95 backdrop-blur-md border border-amber-200 p-5 text-xs text-amber-900 flex items-start gap-2.5 shadow-xl">
             <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
             <span>{errorMsg}</span>
           </div>
@@ -92,7 +101,7 @@ export default function LatberCatalogClient() {
 
         {/* Empty */}
         {!loading && !errorMsg && events.length === 0 && (
-          <div className="rounded-3xl bg-white border border-black/10 p-12 text-center space-y-2 shadow-sm">
+          <div className="rounded-3xl bg-white/95 backdrop-blur-md border border-white/40 p-12 text-center space-y-2 shadow-2xl">
             <p className="text-base font-bold text-slate-900">Belum Ada Seri Latber Aktif</p>
             <p className="text-xs text-slate-500">Pantau terus halaman ini untuk jadwal Latber berikutnya.</p>
           </div>
@@ -104,7 +113,7 @@ export default function LatberCatalogClient() {
             {events.map((ev) => (
               <div
                 key={ev.id}
-                className="rounded-3xl bg-white border border-black/10 overflow-hidden shadow-md hover:shadow-xl transition-all flex flex-col"
+                className="rounded-3xl bg-white/95 backdrop-blur-md border border-white/40 overflow-hidden shadow-2xl hover:shadow-[0_25px_50px_-12px_rgba(0,0,0,0.45)] transition-all flex flex-col"
               >
                 {ev.banner_url ? (() => {
                   const bgColor = normalizeBannerBgColor(ev.banner_bg_color);
