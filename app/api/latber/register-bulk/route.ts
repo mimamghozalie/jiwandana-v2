@@ -120,9 +120,14 @@ export async function POST(request: NextRequest) {
 
       validatedRows.push({
         nama_lengkap: cleanName,
+        nama_bib: p.nama_bib ? String(p.nama_bib).trim().slice(0, 50) || null : null,
         jenis_kelamin: cleanGender,
         alamat: cleanAlamat,
         no_whatsapp: cleanWa,
+        username_itra: p.username_itra ? String(p.username_itra).trim() || null : null,
+        id_itra: p.id_itra ? String(p.id_itra).trim() || null : null,
+        username_utmb: p.username_utmb ? String(p.username_utmb).trim() || null : null,
+        id_utmb: p.id_utmb ? String(p.id_utmb).trim() || null : null,
         registrasi_type: cleanRegType,
         ukuran_jersey: calc.ukuran_jersey,
         jersey_type: calc.jersey_type,

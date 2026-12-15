@@ -13,9 +13,14 @@ import {
 export interface LatberBulkParticipantRow {
   rowNumber: number;
   nama_lengkap: string;
+  nama_bib: string | null;
   jenis_kelamin: 'Laki-laki' | 'Perempuan' | '';
   alamat: string;
   no_whatsapp: string;
+  username_itra: string | null;
+  id_itra: string | null;
+  username_utmb: string | null;
+  id_utmb: string | null;
   registrasi_type: LatberRegistrationType | '';
   ukuran_jersey: LatberJerseySize | null;
   jersey_type: LatberJerseyType | null;
@@ -31,32 +36,47 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
   const headers = [
     'No',
     'Nama Lengkap *',
+    'Nama di BIB (opsional)',
     'Jenis Kelamin (Laki-laki / Perempuan) *',
     'Alamat *',
     'No WhatsApp *',
     'Registrasi (Latber / Jersey Only / Latber + Jersey) *',
     'Ukuran Jersey (XS / S / M / L / XL / XXL-10XL)',
     'Jersey Type (Short Sleeve / Long Sleeve / Singlet)',
+    'Username iTRA (opsional)',
+    'ID iTRA (opsional)',
+    'Username UTMB (opsional)',
+    'ID UTMB (opsional)',
   ];
 
   const guideRow = [
     1,
     'Contoh: Budi Santoso',
+    'BUDI',
     'Laki-laki',
     'Jl. Contoh No. 1, Mojokerto',
     '081234567890',
     'Latber + Jersey',
     'L',
     'Short Sleeve',
+    '',
+    '',
+    '',
+    '',
   ];
 
   const guideRowLatberOnly = [
     2,
     'Contoh: Siti Aminah',
+    'SITI',
     'Perempuan',
     'Jl. Contoh No. 2, Surabaya',
     '081298765432',
     'Latber',
+    '',
+    '',
+    '',
+    '',
     '',
     '',
   ];
@@ -65,12 +85,17 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
   ws['!cols'] = [
     { wch: 6 },
     { wch: 28 },
+    { wch: 24 },
     { wch: 44 },
     { wch: 34 },
     { wch: 18 },
     { wch: 46 },
     { wch: 44 },
     { wch: 42 },
+    { wch: 24 },
+    { wch: 20 },
+    { wch: 24 },
+    { wch: 20 },
   ];
 
   const wb = XLSX.utils.book_new();
@@ -158,12 +183,17 @@ export async function parseAndValidateLatberExcel(
     if (!namaRaw) return;
     if (/^contoh\s*:/i.test(namaRaw)) return;
 
+    const namaBibRaw = String(getColumnValue(raw, ['nama di bib', 'nama bib', 'bib']) ?? '').trim().slice(0, 50) || null;
     const genderRaw = getColumnValue(raw, ['jenis kelamin', 'gender']);
     const alamatRaw = String(getColumnValue(raw, ['alamat']) ?? '').trim();
     const waRaw = String(getColumnValue(raw, ['whatsapp', 'no wa', 'no hp', 'hp', 'telp']) ?? '').trim();
     const regRaw = getColumnValue(raw, ['registrasi', 'paket', 'jenis daftar']);
     const sizeRaw = getColumnValue(raw, ['ukuran jersey', 'ukuran', 'size']);
     const typeRaw = getColumnValue(raw, ['jersey type', 'tipe jersey', 'model jersey']);
+    const usernameItraRaw = String(getColumnValue(raw, ['username itra']) ?? '').trim() || null;
+    const idItraRaw = String(getColumnValue(raw, ['id itra']) ?? '').trim() || null;
+    const usernameUtmbRaw = String(getColumnValue(raw, ['username utmb']) ?? '').trim() || null;
+    const idUtmbRaw = String(getColumnValue(raw, ['id utmb']) ?? '').trim() || null;
 
     const errors: string[] = [];
     const jenis_kelamin = normalizeGender(genderRaw);
@@ -222,9 +252,14 @@ export async function parseAndValidateLatberExcel(
     participants.push({
       rowNumber: idx + 2,
       nama_lengkap: namaRaw,
+      nama_bib: namaBibRaw,
       jenis_kelamin,
       alamat: alamatRaw,
       no_whatsapp,
+      username_itra: usernameItraRaw,
+      id_itra: idItraRaw,
+      username_utmb: usernameUtmbRaw,
+      id_utmb: idUtmbRaw,
       registrasi_type,
       ukuran_jersey,
       jersey_type,

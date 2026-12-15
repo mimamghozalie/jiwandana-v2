@@ -80,9 +80,14 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
   // Individu form state
   const [namaLengkap, setNamaLengkap] = useState('');
+  const [namaBib, setNamaBib] = useState('');
   const [jenisKelamin, setJenisKelamin] = useState<'Laki-laki' | 'Perempuan' | ''>('');
   const [alamat, setAlamat] = useState('');
   const [noWhatsapp, setNoWhatsapp] = useState('');
+  const [usernameItra, setUsernameItra] = useState('');
+  const [idItra, setIdItra] = useState('');
+  const [usernameUtmb, setUsernameUtmb] = useState('');
+  const [idUtmb, setIdUtmb] = useState('');
   const [registrasiType, setRegistrasiType] = useState<LatberRegistrationType | ''>('');
   const [ukuranJersey, setUkuranJersey] = useState<LatberJerseySize | null>(null);
   const [customJerseySize, setCustomJerseySize] = useState('');
@@ -280,9 +285,14 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
         body: JSON.stringify({
           slug,
           nama_lengkap: namaLengkap.trim(),
+          nama_bib: namaBib.trim() || null,
           jenis_kelamin: jenisKelamin,
           alamat: alamat.trim(),
           no_whatsapp: noWhatsapp.trim(),
+          username_itra: usernameItra.trim() || null,
+          id_itra: idItra.trim() || null,
+          username_utmb: usernameUtmb.trim() || null,
+          id_utmb: idUtmb.trim() || null,
           registrasi_type: registrasiType,
           // Sanitasi eksplisit di client juga
           ukuran_jersey: registrasiType === 'latber' ? null : ukuranJersey,
@@ -405,9 +415,14 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           pic_whatsapp: picWhatsapp.trim(),
           participants: bulkSummary.validRows.map((r) => ({
             nama_lengkap: r.nama_lengkap,
+            nama_bib: r.nama_bib || null,
             jenis_kelamin: r.jenis_kelamin,
             alamat: r.alamat,
             no_whatsapp: r.no_whatsapp,
+            username_itra: r.username_itra || null,
+            id_itra: r.id_itra || null,
+            username_utmb: r.username_utmb || null,
+            id_utmb: r.id_utmb || null,
             registrasi_type: r.registrasi_type,
             ukuran_jersey: r.registrasi_type === 'latber' ? null : r.ukuran_jersey,
             jersey_type: r.registrasi_type === 'latber' ? null : r.jersey_type,
@@ -732,6 +747,25 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       )}
                     </div>
 
+                    <div className="space-y-1">
+                      <label htmlFor="lb-nama-bib" className={`text-xs font-bold block ${ui.label}`}>
+                        Nama di BIB Number
+                      </label>
+                      <span id="lb-nama-bib-hint" className={`text-[11px] block ${ui.hint}`}>
+                        Nama panggilan yang akan dicetak pada nomor BIB (opsional).
+                      </span>
+                      <input
+                        id="lb-nama-bib"
+                        type="text"
+                        maxLength={50}
+                        value={namaBib}
+                        onChange={(e) => setNamaBib(e.target.value)}
+                        aria-describedby="lb-nama-bib-hint"
+                        placeholder="Contoh: BUDI"
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm uppercase outline-none transition-all ${ui.inputNormal}`}
+                      />
+                    </div>
+
                     <div className="space-y-1.5">
                       <span className={`text-xs font-bold block ${ui.label}`}>Jenis Kelamin *</span>
                       <div className="grid grid-cols-2 gap-2.5">
@@ -817,6 +851,72 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                           <span>{fieldErrors.no_whatsapp}</span>
                         </p>
                       )}
+                    </div>
+
+                    {/* Data iTRA & UTMB (Opsional) */}
+                    <div className={`pt-3 border-t space-y-3 ${ui.divider}`}>
+                      <div>
+                        <span className={`text-xs font-bold block ${ui.label}`}>
+                          Data Trail Runner — iTRA &amp; UTMB (Opsional)
+                        </span>
+                        <span className={`text-[11px] block ${ui.hint}`}>
+                          Kosongkan jika belum memiliki akun atau ID iTRA / UTMB.
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-1">
+                          <label htmlFor="lb-username-itra" className={`text-xs font-bold block ${ui.label}`}>
+                            Username iTRA
+                          </label>
+                          <input
+                            id="lb-username-itra"
+                            type="text"
+                            value={usernameItra}
+                            onChange={(e) => setUsernameItra(e.target.value)}
+                            placeholder="Opsional"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${ui.inputNormal}`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="lb-id-itra" className={`text-xs font-bold block ${ui.label}`}>
+                            ID iTRA
+                          </label>
+                          <input
+                            id="lb-id-itra"
+                            type="text"
+                            value={idItra}
+                            onChange={(e) => setIdItra(e.target.value)}
+                            placeholder="Contoh: 1234567"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${ui.inputNormal}`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="lb-username-utmb" className={`text-xs font-bold block ${ui.label}`}>
+                            Username UTMB
+                          </label>
+                          <input
+                            id="lb-username-utmb"
+                            type="text"
+                            value={usernameUtmb}
+                            onChange={(e) => setUsernameUtmb(e.target.value)}
+                            placeholder="Opsional"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${ui.inputNormal}`}
+                          />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="lb-id-utmb" className={`text-xs font-bold block ${ui.label}`}>
+                            ID UTMB
+                          </label>
+                          <input
+                            id="lb-id-utmb"
+                            type="text"
+                            value={idUtmb}
+                            onChange={(e) => setIdUtmb(e.target.value)}
+                            placeholder="Contoh: 123456.ABCD"
+                            className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${ui.inputNormal}`}
+                          />
+                        </div>
+                      </div>
                     </div>
                   </div>
 

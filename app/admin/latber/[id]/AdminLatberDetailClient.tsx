@@ -1328,6 +1328,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                               <th className="py-1.5 pr-3">Registrasi</th>
                               <th className="py-1.5 pr-3">Jersey</th>
                               <th className="py-1.5 pr-3">WhatsApp</th>
+                              <th className="py-1.5 pr-3">iTRA / UTMB</th>
                               <th className="py-1.5 pr-3">Alamat</th>
                               <th className="py-1.5 text-right">Subtotal</th>
                             </tr>
@@ -1335,7 +1336,14 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                           <tbody className="divide-y divide-white/5">
                             {members.map((m) => (
                               <tr key={m.id}>
-                                <td className="py-2 pr-3 font-semibold text-white">{m.nama_lengkap}</td>
+                                <td className="py-2 pr-3 font-semibold text-white">
+                                  <div>{m.nama_lengkap}</div>
+                                  {m.nama_bib && (
+                                    <div className="text-[10px] font-mono text-[#e9c176]">
+                                      BIB: {m.nama_bib}
+                                    </div>
+                                  )}
+                                </td>
                                 <td className="py-2 pr-3 text-slate-300">{m.jenis_kelamin}</td>
                                 <td className="py-2 pr-3 text-cyan-300">{m.registrasi_type}</td>
                                 <td className="py-2 pr-3 text-slate-300">
@@ -1344,6 +1352,26 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                                     : `${getLatberRuleLabel(rules, 'jersey_type', m.jersey_type)} / ${m.ukuran_jersey}`}
                                 </td>
                                 <td className="py-2 pr-3 font-mono text-slate-300">{m.no_whatsapp}</td>
+                                <td className="py-2 pr-3 text-[10px] font-mono text-slate-300 whitespace-nowrap">
+                                  {m.username_itra || m.id_itra || m.username_utmb || m.id_utmb ? (
+                                    <div className="space-y-0.5">
+                                      {(m.username_itra || m.id_itra) && (
+                                        <div>
+                                          <span className="text-slate-400">iTRA:</span>{' '}
+                                          {m.username_itra || '-'} ({m.id_itra || '-'})
+                                        </div>
+                                      )}
+                                      {(m.username_utmb || m.id_utmb) && (
+                                        <div>
+                                          <span className="text-slate-400">UTMB:</span>{' '}
+                                          {m.username_utmb || '-'} ({m.id_utmb || '-'})
+                                        </div>
+                                      )}
+                                    </div>
+                                  ) : (
+                                    <span className="text-slate-500">-</span>
+                                  )}
+                                </td>
                                 <td className="py-2 pr-3 text-slate-400 max-w-[220px] truncate">{m.alamat}</td>
                                 <td className="py-2 text-right font-mono text-[#e9c176]">
                                   {formatRupiah(m.total_amount)}

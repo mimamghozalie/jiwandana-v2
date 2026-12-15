@@ -89,10 +89,15 @@ CREATE TABLE IF NOT EXISTS public.latber_registrations (
   payment_id UUID NOT NULL REFERENCES public.latber_payments(id) ON DELETE CASCADE,
   order_id VARCHAR(80) NOT NULL,
   nama_lengkap VARCHAR(200) NOT NULL,
+  nama_bib VARCHAR(50),
   jenis_kelamin VARCHAR(20) NOT NULL
     CHECK (jenis_kelamin IN ('Laki-laki', 'Perempuan')),
   alamat TEXT NOT NULL,
   no_whatsapp VARCHAR(30) NOT NULL,
+  username_itra VARCHAR(100),
+  id_itra VARCHAR(50),
+  username_utmb VARCHAR(100),
+  id_utmb VARCHAR(50),
   registrasi_type VARCHAR(30) NOT NULL
     CHECK (registrasi_type IN ('latber', 'jersey_only', 'latber_jersey')),
   ukuran_jersey VARCHAR(50),
