@@ -92,7 +92,7 @@ CREATE TABLE IF NOT EXISTS public.latber_registrations (
   no_whatsapp VARCHAR(30) NOT NULL,
   registrasi_type VARCHAR(30) NOT NULL
     CHECK (registrasi_type IN ('latber', 'jersey_only', 'latber_jersey')),
-  ukuran_jersey VARCHAR(10),
+  ukuran_jersey VARCHAR(50),
   jersey_type VARCHAR(30),
   base_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   jersey_type_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,
@@ -193,7 +193,7 @@ CROSS JOIN (
     ('jersey_size', 'M', 'M', 0, 3),
     ('jersey_size', 'L', 'L', 0, 4),
     ('jersey_size', 'XL', 'XL', 0, 5),
-    ('jersey_size', 'XXL', 'XXL', 5000, 6)
+    ('jersey_size', 'CUSTOM', 'Custom (XXL-10XL)', 5000, 6)
 ) AS r(rule_type, item_key, label, amount, sort_order)
 WHERE e.slug = 'latber-pawitra-1'
 ON CONFLICT (latber_event_id, rule_type, item_key) DO NOTHING;

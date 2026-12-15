@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServiceClient } from '@/lib/supabaseClient';
+import { LATBER_STANDARD_SIZES, sortLatberJerseySizes } from '@/lib/latberPricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -49,10 +50,11 @@ export async function GET(
 
     // Rekap matriks produksi jersey (Tipe x Ukuran) khusus peserta lunas / free
     const jerseyMatrix: Record<string, Record<string, number>> = {
-      short_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 },
-      long_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 },
-      singlet: { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 },
+      short_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
+      long_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
+      singlet: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
     };
+    const allSizes: string[] = [...LATBER_STANDARD_SIZES];
     let totalJerseyPaid = 0;
 
     registrations.forEach((r) => {
@@ -63,10 +65,12 @@ export async function GET(
         r.ukuran_jersey
       ) {
         if (!jerseyMatrix[r.jersey_type]) {
-          jerseyMatrix[r.jersey_type] = { XS: 0, S: 0, M: 0, L: 0, XL: 0, XXL: 0 };
+          jerseyMatrix[r.jersey_type] = { XS: 0, S: 0, M: 0, L: 0, XL: 0 };
         }
-        jerseyMatrix[r.jersey_type][r.ukuran_jersey] =
-          (jerseyMatrix[r.jersey_type][r.ukuran_jersey] || 0) + 1;
+        const sizeKey = String(r.ukuran_jersey).trim().toUpperCase();
+        allSizes.push(sizeKey);
+        jerseyMatrix[r.jersey_type][sizeKey] =
+          (jerseyMatrix[r.jersey_type][sizeKey] || 0) + 1;
         totalJerseyPaid += 1;
       }
     });
@@ -78,6 +82,7 @@ export async function GET(
         registrations,
         jersey_summary: {
           total_paid: totalJerseyPaid,
+          sizes: sortLatberJerseySizes(allSizes),
           matrix: jerseyMatrix,
         },
       },

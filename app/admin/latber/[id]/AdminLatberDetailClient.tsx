@@ -21,7 +21,10 @@ import {
 } from 'lucide-react';
 import {
   DEFAULT_LATBER_BANNER_BG,
+  DEFAULT_LATBER_EXTRA_XL_FEE,
   LATBER_BANNER_BG_PRESETS,
+  LATBER_MAX_XL_SIZE,
+  LATBER_STANDARD_SIZES,
   type LatberBannerFit,
   type LatberEventRecord,
   type LatberPricingRule,
@@ -55,8 +58,13 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
   // Data pendaftar
   const [payments, setPayments] = useState<any[]>([]);
   const [registrations, setRegistrations] = useState<any[]>([]);
-  const [jerseySummary, setJerseySummary] = useState<{ total_paid: number; matrix: Record<string, Record<string, number>> }>({
+  const [jerseySummary, setJerseySummary] = useState<{
+    total_paid: number;
+    sizes?: string[];
+    matrix: Record<string, Record<string, number>>;
+  }>({
     total_paid: 0,
+    sizes: [...LATBER_STANDARD_SIZES],
     matrix: {},
   });
   const [loadingRegs, setLoadingRegs] = useState(false);
@@ -70,6 +78,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
   const [simRegType, setSimRegType] = useState<LatberRegistrationType>('latber_jersey');
   const [simJerseyType, setSimJerseyType] = useState<LatberJerseyType>('short_sleeve');
   const [simJerseySize, setSimJerseySize] = useState<LatberJerseySize>('L');
+  const [simCustomSize, setSimCustomSize] = useState<string>('XXL');
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ type, text });
@@ -83,7 +92,23 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
       setEvent(json.data.event);
-      setRules(json.data.rules || []);
+      const loadedRules: LatberPricingRule[] = json.data.rules || [];
+      const hasCustomRule = loadedRules.some((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
+      setRules(
+        hasCustomRule
+          ? loadedRules
+          : [
+              ...loadedRules,
+              {
+                rule_type: 'jersey_size',
+                item_key: 'CUSTOM',
+                label: `Custom (XXL-${LATBER_MAX_XL_SIZE}XL)`,
+                amount: DEFAULT_LATBER_EXTRA_XL_FEE,
+                is_enabled: true,
+                sort_order: 6,
+              },
+            ]
+      );
     } catch (err: any) {
       showToast('error', err.message || 'Gagal memuat detail event.');
     } finally {
@@ -149,7 +174,23 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
       setEvent(json.data.event);
-      setRules(json.data.rules || []);
+      const loadedRules: LatberPricingRule[] = json.data.rules || [];
+      const hasCustomRule = loadedRules.some((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
+      setRules(
+        hasCustomRule
+          ? loadedRules
+          : [
+              ...loadedRules,
+              {
+                rule_type: 'jersey_size',
+                item_key: 'CUSTOM',
+                label: `Custom (XXL-${LATBER_MAX_XL_SIZE}XL)`,
+                amount: DEFAULT_LATBER_EXTRA_XL_FEE,
+                is_enabled: true,
+                sort_order: 6,
+              },
+            ]
+      );
       showToast('success', 'Aturan biaya dinamis berhasil diperbarui.');
     } catch (err: any) {
       showToast('error', err.message || 'Gagal menyimpan aturan biaya.');
@@ -194,6 +235,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       registrasi_type: simRegType,
       jersey_type: simRegType === 'latber' ? null : simJerseyType,
       ukuran_jersey: simRegType === 'latber' ? null : simJerseySize,
+      custom_jersey_size: simRegType === 'latber' || simJerseySize !== 'CUSTOM' ? null : simCustomSize,
     });
     const order = calculateLatberOrderTotals({
       mode: simMode,
@@ -202,7 +244,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       itemsTotal: item.total_amount,
     });
     return { item, order };
-  }, [rules, simRegType, simJerseyType, simJerseySize, simMode, event]);
+  }, [rules, simRegType, simJerseyType, simJerseySize, simCustomSize, simMode, event]);
 
   const filteredPayments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -272,7 +314,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
 
   const regRules = rules.filter((r) => r.rule_type === 'registration');
   const typeRules = rules.filter((r) => r.rule_type === 'jersey_type');
-  const sizeRules = rules.filter((r) => r.rule_type === 'jersey_size');
+  const sizeRules = rules.filter((r) => r.rule_type === 'jersey_size' && r.item_key !== 'XXL');
 
   const statusBadge = (status: string) => {
     const map: Record<string, string> = {
@@ -767,14 +809,24 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
 
             {/* D. Penyesuaian Ukuran Jersey */}
             <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
-              <h3 className="font-sans text-sm font-bold text-white">3. Penyesuaian Biaya Ukuran Jersey (+/-)</h3>
+              <div>
+                <h3 className="font-sans text-sm font-bold text-white">3. Penyesuaian Biaya Ukuran Jersey (+/-)</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Khusus baris <strong className="font-mono text-slate-200">CUSTOM</strong>: nominal adalah tarif{' '}
+                  <strong>per penambahan XL di atas XL</strong> (mis. 5000 → XXL=+5k, 3XL=+10k, 4XL=+15k, s/d {LATBER_MAX_XL_SIZE}XL).
+                </p>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {sizeRules.map((r) => (
                   <div
                     key={r.item_key}
-                    className="flex items-center gap-2 p-2.5 rounded-xl bg-black/30 border border-white/5"
+                    className={`flex items-center gap-2 p-2.5 rounded-xl bg-black/30 border border-white/5 ${
+                      r.item_key === 'CUSTOM' ? 'sm:col-span-2 border-amber-500/25' : ''
+                    }`}
                   >
-                    <span className="w-10 font-mono font-bold text-white">{r.item_key}</span>
+                    <span className={`${r.item_key === 'CUSTOM' ? 'w-28 text-[11px]' : 'w-10'} font-mono font-bold text-white shrink-0`}>
+                      {r.item_key === 'CUSTOM' ? 'CUSTOM (/XL)' : r.item_key}
+                    </span>
                     <input
                       type="number"
                       value={r.amount}
@@ -879,6 +931,20 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                         ))}
                       </select>
                     </div>
+                    {simJerseySize === 'CUSTOM' && (
+                      <div className="space-y-1">
+                        <label className="text-slate-400 font-semibold">Ukuran Custom (XXL–{LATBER_MAX_XL_SIZE}XL)</label>
+                        <input
+                          value={simCustomSize}
+                          onChange={(e) => setSimCustomSize(e.target.value)}
+                          placeholder="XXL / 3XL"
+                          className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+                        />
+                        {simCalc.item.errors.length > 0 && (
+                          <p className="text-[10px] text-rose-300">{simCalc.item.errors.join(' ')}</p>
+                        )}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -929,39 +995,44 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               </span>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-center border-collapse">
-                <thead>
-                  <tr className="bg-black/30 text-slate-400 text-[11px] uppercase">
-                    <th className="py-2 px-3 text-left">Tipe Jersey</th>
-                    {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
-                      <th key={s} className="py-2 px-3 font-mono">{s}</th>
-                    ))}
-                    <th className="py-2 px-3 text-cyan-300">Subtotal</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 font-mono">
-                  {['short_sleeve', 'long_sleeve', 'singlet'].map((tKey) => {
-                    const rowObj = jerseySummary.matrix[tKey] || {};
-                    const sub = ['XS', 'S', 'M', 'L', 'XL', 'XXL'].reduce(
-                      (sum, s) => sum + (rowObj[s] || 0),
-                      0
-                    );
-                    return (
-                      <tr key={tKey}>
-                        <td className="py-2 px-3 text-left font-sans font-semibold text-white">
-                          {getLatberRuleLabel(rules, 'jersey_type', tKey)}
-                        </td>
-                        {['XS', 'S', 'M', 'L', 'XL', 'XXL'].map((s) => (
-                          <td key={s} className="py-2 px-3 text-slate-300">
-                            {rowObj[s] || 0}
-                          </td>
+              {(() => {
+                const sizeCols =
+                  jerseySummary.sizes && jerseySummary.sizes.length > 0
+                    ? jerseySummary.sizes
+                    : [...LATBER_STANDARD_SIZES];
+                return (
+                  <table className="w-full text-center border-collapse">
+                    <thead>
+                      <tr className="bg-black/30 text-slate-400 text-[11px] uppercase">
+                        <th className="py-2 px-3 text-left">Tipe Jersey</th>
+                        {sizeCols.map((s) => (
+                          <th key={s} className="py-2 px-3 font-mono">{s}</th>
                         ))}
-                        <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
+                        <th className="py-2 px-3 text-cyan-300">Subtotal</th>
                       </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
+                    </thead>
+                    <tbody className="divide-y divide-white/5 font-mono">
+                      {['short_sleeve', 'long_sleeve', 'singlet'].map((tKey) => {
+                        const rowObj = jerseySummary.matrix[tKey] || {};
+                        const sub = sizeCols.reduce((sum, s) => sum + (rowObj[s] || 0), 0);
+                        return (
+                          <tr key={tKey}>
+                            <td className="py-2 px-3 text-left font-sans font-semibold text-white">
+                              {getLatberRuleLabel(rules, 'jersey_type', tKey)}
+                            </td>
+                            {sizeCols.map((s) => (
+                              <td key={s} className="py-2 px-3 text-slate-300">
+                                {rowObj[s] || 0}
+                              </td>
+                            ))}
+                            <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                );
+              })()}
             </div>
           </div>
 

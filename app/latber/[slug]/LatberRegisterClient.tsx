@@ -19,7 +19,9 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import {
+  DEFAULT_LATBER_EXTRA_XL_FEE,
   LATBER_BULK_MIN_PARTICIPANTS,
+  LATBER_MAX_XL_SIZE,
   type LatberEventRecord,
   type LatberPricingRule,
   type LatberRegistrationType,
@@ -29,10 +31,12 @@ import {
   calculateLatberOrderTotals,
   formatFeeBadge,
   formatRupiah,
+  getLatberCustomExtraXlUnitFee,
   getLatberRuleLabel,
   isValidWhatsapp,
   normalizeBannerBgColor,
   normalizeBannerFit,
+  parseLatberJerseySizeInput,
   registrasiIncludesJersey,
   registrasiIncludesLatber,
 } from '@/lib/latberPricing';
@@ -77,6 +81,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
   const [noWhatsapp, setNoWhatsapp] = useState('');
   const [registrasiType, setRegistrasiType] = useState<LatberRegistrationType | ''>('');
   const [ukuranJersey, setUkuranJersey] = useState<LatberJerseySize | null>(null);
+  const [customJerseySize, setCustomJerseySize] = useState('');
   const [jerseyType, setJerseyType] = useState<LatberJerseyType | null>(null);
 
   // Touched / submit-attempt validation state (validate after interaction)
@@ -154,7 +159,32 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
   // Derived rules
   const regRules = useMemo(() => rules.filter((r) => r.rule_type === 'registration' && r.is_enabled), [rules]);
   const typeRules = useMemo(() => rules.filter((r) => r.rule_type === 'jersey_type' && r.is_enabled), [rules]);
-  const sizeRules = useMemo(() => rules.filter((r) => r.rule_type === 'jersey_size' && r.is_enabled), [rules]);
+  const sizeRules = useMemo(() => {
+    const dbSizes = rules.filter(
+      (r) => r.rule_type === 'jersey_size' && r.is_enabled && r.item_key !== 'XXL'
+    );
+    const hasCustomRule = rules.some((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
+    if (!hasCustomRule) {
+      return [
+        ...dbSizes,
+        {
+          rule_type: 'jersey_size' as const,
+          item_key: 'CUSTOM',
+          label: `Custom (XXL-${LATBER_MAX_XL_SIZE}XL)`,
+          amount: DEFAULT_LATBER_EXTRA_XL_FEE,
+          is_enabled: true,
+          sort_order: 6,
+        },
+      ];
+    }
+    return dbSizes;
+  }, [rules]);
+
+  const customExtraUnitFee = useMemo(() => getLatberCustomExtraXlUnitFee(rules), [rules]);
+  const parsedCustomSize = useMemo(
+    () => (ukuranJersey === 'CUSTOM' ? parseLatberJerseySizeInput('CUSTOM', customJerseySize) : null),
+    [ukuranJersey, customJerseySize]
+  );
 
   const showJerseySection =
     registrasiType === 'jersey_only' || registrasiType === 'latber_jersey';
@@ -167,10 +197,12 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     if (nextType === 'latber') {
       // Reaktif: sembunyikan & reset state jersey + hapus error validasi terkait jersey
       setUkuranJersey(null);
+      setCustomJerseySize('');
       setJerseyType(null);
       setTouched((prev) => {
         const next = { ...prev };
         delete next.ukuran_jersey;
+        delete next.custom_jersey_size;
         delete next.jersey_type;
         return next;
       });
@@ -188,6 +220,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     const item = calculateLatberItemPrice(rules, {
       registrasi_type: registrasiType,
       ukuran_jersey: showJerseySection ? ukuranJersey : null,
+      custom_jersey_size: showJerseySection && ukuranJersey === 'CUSTOM' ? customJerseySize : null,
       jersey_type: showJerseySection ? jerseyType : null,
     });
     const order = calculateLatberOrderTotals({
@@ -197,7 +230,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       itemsTotal: item.total_amount,
     });
     return { item, order };
-  }, [rules, registrasiType, showJerseySection, ukuranJersey, jerseyType, event]);
+  }, [rules, registrasiType, showJerseySection, ukuranJersey, customJerseySize, jerseyType, event]);
 
   // Field-level errors (ditampilkan setelah blur/interaksi atau percobaan submit)
   const fieldErrors = useMemo(() => {
@@ -209,10 +242,15 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     if (!registrasiType) errs.registrasi_type = 'Pilih salah satu paket registrasi.';
     if (showJerseySection) {
       if (!jerseyType) errs.jersey_type = 'Pilih tipe jersey terlebih dahulu.';
-      if (!ukuranJersey) errs.ukuran_jersey = 'Pilih ukuran jersey terlebih dahulu.';
+      if (!ukuranJersey) {
+        errs.ukuran_jersey = 'Pilih ukuran jersey terlebih dahulu.';
+      } else if (ukuranJersey === 'CUSTOM') {
+        const parsed = parseLatberJerseySizeInput('CUSTOM', customJerseySize);
+        if (parsed.error) errs.custom_jersey_size = parsed.error;
+      }
     }
     return errs;
-  }, [namaLengkap, jenisKelamin, alamat, noWhatsapp, registrasiType, showJerseySection, jerseyType, ukuranJersey]);
+  }, [namaLengkap, jenisKelamin, alamat, noWhatsapp, registrasiType, showJerseySection, jerseyType, ukuranJersey, customJerseySize]);
 
   const showErr = (field: string) =>
     (submittedAttempt || touched[field]) && Boolean(fieldErrors[field]);
@@ -244,6 +282,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           registrasi_type: registrasiType,
           // Sanitasi eksplisit di client juga
           ukuran_jersey: registrasiType === 'latber' ? null : ukuranJersey,
+          custom_jersey_size:
+            registrasiType === 'latber' || ukuranJersey !== 'CUSTOM' ? null : customJerseySize.trim(),
           jersey_type: registrasiType === 'latber' ? null : jerseyType,
         }),
       });
@@ -813,10 +853,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       </div>
 
                       {/* Ukuran Jersey */}
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <span className="text-xs font-bold text-slate-700 block">Ukuran Jersey *</span>
                         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                           {sizeRules.map((s) => {
+                            const isCustomOption = s.item_key === 'CUSTOM';
                             const selected = ukuranJersey === s.item_key;
                             return (
                               <button
@@ -824,6 +865,9 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                 type="button"
                                 onClick={() => {
                                   setUkuranJersey(s.item_key as LatberJerseySize);
+                                  if (!isCustomOption) {
+                                    setCustomJerseySize('');
+                                  }
                                   markTouched('ukuran_jersey');
                                 }}
                                 className={`py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer ${
@@ -832,16 +876,99 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                     : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
                                 }`}
                               >
-                                <div className="text-sm font-black font-mono">{s.item_key}</div>
+                                <div className="text-sm font-black font-mono">
+                                  {isCustomOption ? 'Custom' : s.item_key}
+                                </div>
                                 {Number(s.amount) !== 0 && (
                                   <div className={`text-[9px] font-mono font-bold ${selected ? 'text-amber-200' : 'text-[#9c7811]'}`}>
-                                    {formatFeeBadge(s.amount)}
+                                    {isCustomOption ? `${formatFeeBadge(s.amount)}/XL` : formatFeeBadge(s.amount)}
                                   </div>
                                 )}
                               </button>
                             );
                           })}
                         </div>
+
+                        {ukuranJersey === 'CUSTOM' && (
+                          <div className="rounded-2xl bg-amber-50/70 border border-amber-300/80 p-3.5 space-y-2.5 animate-[fadeIn_0.2s_ease-out]">
+                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                              <label htmlFor="lb-custom-size" className="text-xs font-bold text-slate-800">
+                                Masukkan Ukuran Custom (Format XL, maks. {LATBER_MAX_XL_SIZE}XL) *
+                              </label>
+                              <span className="text-[10px] font-mono font-bold text-[#9c7811]">
+                                {formatFeeBadge(customExtraUnitFee)} tiap tambah XL
+                              </span>
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                              {([
+                                { value: 'XXL', steps: 1 },
+                                { value: '3XL', steps: 2 },
+                                { value: '4XL', steps: 3 },
+                                { value: '5XL', steps: 4 },
+                                { value: '6XL', steps: 5 },
+                              ] as const).map(({ value, steps }) => {
+                                const extra = steps * customExtraUnitFee;
+                                const active = parsedCustomSize?.normalizedSize === value;
+                                return (
+                                  <button
+                                    key={value}
+                                    type="button"
+                                    onClick={() => {
+                                      setCustomJerseySize(value);
+                                      markTouched('custom_jersey_size');
+                                    }}
+                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${
+                                      active
+                                        ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
+                                        : 'bg-white border-amber-300 text-slate-700 hover:border-[#C9A227]'
+                                    }`}
+                                  >
+                                    {value} (+{Math.round(extra / 1000)}k)
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <input
+                              id="lb-custom-size"
+                              type="text"
+                              value={customJerseySize}
+                              onChange={(e) => {
+                                setCustomJerseySize(e.target.value);
+                                markTouched('custom_jersey_size');
+                              }}
+                              onBlur={() => markTouched('custom_jersey_size')}
+                              placeholder={`Contoh: XXL, 3XL, 4XL s/d ${LATBER_MAX_XL_SIZE}XL (atau XXXL)`}
+                              className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm font-mono outline-none transition-all ${
+                                showErr('custom_jersey_size')
+                                  ? 'border-rose-500 bg-rose-50/40'
+                                  : 'border-amber-400 focus:border-[#C9A227]'
+                              }`}
+                            />
+
+                            {customJerseySize.trim() && parsedCustomSize?.normalizedSize && !parsedCustomSize.error && (
+                              <div className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-lg">
+                                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                                <span>
+                                  Tersimpan sebagai <strong className="font-mono">{parsedCustomSize.normalizedSize}</strong>
+                                  {' • '}
+                                  {parsedCustomSize.extraXlSteps > 0
+                                    ? `${parsedCustomSize.extraXlSteps} tingkat di atas XL (${formatFeeBadge(parsedCustomSize.extraXlSteps * customExtraUnitFee)})`
+                                    : 'Ukuran standar (+Rp 0)'}
+                                </span>
+                              </div>
+                            )}
+
+                            {showErr('custom_jersey_size') && (
+                              <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
+                                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                                <span>{fieldErrors.custom_jersey_size}</span>
+                              </p>
+                            )}
+                          </div>
+                        )}
+
                         {showErr('ukuran_jersey') && (
                           <p className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
                             <AlertCircle className="w-3.5 h-3.5" />
@@ -903,7 +1030,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             </div>
                             <div className="flex justify-between">
                               <span className="text-slate-600">
-                                Ukuran ({ukuranJersey || 'belum dipilih'})
+                                Ukuran (
+                                {individuCalc.item.ukuran_jersey ||
+                                  (ukuranJersey === 'CUSTOM' ? 'belum valid' : 'belum dipilih')}
+                                )
                               </span>
                               <span className="font-mono font-semibold text-slate-800">
                                 {formatRupiah(individuCalc.item.jersey_size_fee)}
@@ -1088,7 +1218,17 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                 {row.registrasi_type === 'latber'
                                   ? '-'
                                   : row.jersey_type && row.ukuran_jersey
-                                  ? `${getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)} / ${row.ukuran_jersey}`
+                                  ? (
+                                      <span>
+                                        {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)} /{' '}
+                                        <strong className="font-mono">{row.ukuran_jersey}</strong>
+                                        {row.jersey_size_fee > 0 && (
+                                          <span className="ml-1 text-[10px] font-mono text-[#9c7811]">
+                                            ({formatFeeBadge(row.jersey_size_fee)})
+                                          </span>
+                                        )}
+                                      </span>
+                                    )
                                   : '-'}
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">

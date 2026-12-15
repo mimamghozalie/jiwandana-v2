@@ -103,6 +103,7 @@ export async function POST(request: NextRequest) {
       const calc = calculateLatberItemPrice(rules, {
         registrasi_type: cleanRegType,
         ukuran_jersey: cleanRegType === 'latber' ? null : p.ukuran_jersey,
+        custom_jersey_size: cleanRegType === 'latber' ? null : p.custom_jersey_size,
         jersey_type: cleanRegType === 'latber' ? null : p.jersey_type,
       });
 

@@ -7,6 +7,7 @@ import {
   calculateLatberItemPrice,
   isValidWhatsapp,
   normalizeWhatsapp,
+  parseLatberJerseySizeInput,
 } from './latberPricing';
 
 export interface LatberBulkParticipantRow {
@@ -34,7 +35,7 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
     'Alamat *',
     'No WhatsApp *',
     'Registrasi (Latber / Jersey Only / Latber + Jersey) *',
-    'Ukuran Jersey (XS / S / M / L / XL / XXL)',
+    'Ukuran Jersey (XS / S / M / L / XL / XXL-10XL)',
     'Jersey Type (Short Sleeve / Long Sleeve / Singlet)',
   ];
 
@@ -64,11 +65,11 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
   ws['!cols'] = [
     { wch: 6 },
     { wch: 28 },
-    { wch: 36 },
+    { wch: 44 },
     { wch: 34 },
     { wch: 18 },
     { wch: 46 },
-    { wch: 36 },
+    { wch: 44 },
     { wch: 42 },
   ];
 
@@ -105,14 +106,14 @@ function normalizeRegistrasi(val: unknown): LatberRegistrationType | '' {
   return '';
 }
 
-function normalizeJerseySize(val: unknown): LatberJerseySize | null {
-  const s = String(val ?? '').trim().toUpperCase().replace(/\s+/g, '');
-  if (!s) return null;
-  if (s === '2XL') return 'XXL';
-  if (['XS', 'S', 'M', 'L', 'XL', 'XXL'].includes(s)) {
-    return s as LatberJerseySize;
+function normalizeJerseySize(val: unknown): { value: LatberJerseySize | null; error?: string } {
+  const raw = String(val ?? '').trim();
+  if (!raw) return { value: null };
+  const parsed = parseLatberJerseySizeInput(raw);
+  if (parsed.error || !parsed.normalizedSize) {
+    return { value: null, error: parsed.error };
   }
-  return null;
+  return { value: parsed.normalizedSize };
 }
 
 function normalizeJerseyType(val: unknown): LatberJerseyType | null {
@@ -186,12 +187,14 @@ export async function parseAndValidateLatberExcel(
 
     if (registrasi_type) {
       // Reaktif: bila Latber saja, abaikan kolom jersey pada Excel tanpa error
-      const rawSize = registrasi_type === 'latber' ? null : normalizeJerseySize(sizeRaw);
+      const parsedSizeResult =
+        registrasi_type === 'latber' ? { value: null as LatberJerseySize | null } : normalizeJerseySize(sizeRaw);
+      const rawSize = parsedSizeResult.value;
       const rawType = registrasi_type === 'latber' ? null : normalizeJerseyType(typeRaw);
 
       if (registrasi_type !== 'latber') {
-        if (String(sizeRaw ?? '').trim() && !rawSize) {
-          errors.push(`Ukuran jersey "${String(sizeRaw).trim()}" tidak valid (XS-XXL).`);
+        if (String(sizeRaw ?? '').trim() && !rawSize && parsedSizeResult.error) {
+          errors.push(parsedSizeResult.error);
         }
         if (String(typeRaw ?? '').trim() && !rawType) {
           errors.push(`Jersey type "${String(typeRaw).trim()}" tidak valid (Short Sleeve/Long Sleeve/Singlet).`);
@@ -211,6 +214,7 @@ export async function parseAndValidateLatberExcel(
       ukuran_jersey = calc.ukuran_jersey;
       jersey_type = calc.jersey_type;
       calc.errors.forEach((e) => {
+        if (parsedSizeResult.error && e === 'Ukuran jersey wajib dipilih.') return;
         if (!errors.includes(e)) errors.push(e);
       });
     }

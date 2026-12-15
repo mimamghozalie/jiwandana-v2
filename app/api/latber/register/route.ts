@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
       no_whatsapp,
       registrasi_type,
       ukuran_jersey,
+      custom_jersey_size,
       jersey_type,
     } = body;
 
@@ -73,6 +74,7 @@ export async function POST(request: NextRequest) {
     const itemCalc = calculateLatberItemPrice(rules, {
       registrasi_type: cleanRegType,
       ukuran_jersey: cleanRegType === 'latber' ? null : ukuran_jersey,
+      custom_jersey_size: cleanRegType === 'latber' ? null : custom_jersey_size,
       jersey_type: cleanRegType === 'latber' ? null : jersey_type,
     });
 

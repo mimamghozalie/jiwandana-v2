@@ -1,7 +1,7 @@
 export type LatberPaymentMode = 'manual_transfer' | 'free' | 'ipaymu';
 export type LatberBannerFit = 'contain' | 'cover';
 export type LatberRegistrationType = 'latber' | 'jersey_only' | 'latber_jersey';
-export type LatberJerseySize = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
+export type LatberJerseySize = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL' | 'CUSTOM' | (string & {});
 export type LatberJerseyType = 'short_sleeve' | 'long_sleeve' | 'singlet';
 export type LatberRuleType = 'registration' | 'jersey_type' | 'jersey_size';
 export type LatberPaymentStatus =
@@ -75,8 +75,147 @@ export const DEFAULT_LATBER_PRICING_RULES: Omit<LatberPricingRule, 'id' | 'latbe
   { rule_type: 'jersey_size', item_key: 'M', label: 'M', amount: 0, is_enabled: true, sort_order: 3 },
   { rule_type: 'jersey_size', item_key: 'L', label: 'L', amount: 0, is_enabled: true, sort_order: 4 },
   { rule_type: 'jersey_size', item_key: 'XL', label: 'XL', amount: 0, is_enabled: true, sort_order: 5 },
-  { rule_type: 'jersey_size', item_key: 'XXL', label: 'XXL', amount: 5000, is_enabled: true, sort_order: 6 },
+  { rule_type: 'jersey_size', item_key: 'CUSTOM', label: 'Custom (XXL-10XL)', amount: 5000, is_enabled: true, sort_order: 6 },
 ];
+
+export const LATBER_STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
+export const LATBER_MAX_XL_SIZE = 10;
+export const DEFAULT_LATBER_EXTRA_XL_FEE = 5000;
+
+export interface ParsedLatberJerseySize {
+  normalizedSize: LatberJerseySize | null;
+  extraXlSteps: number;
+  isCustom: boolean;
+  xlCount: number | null;
+  error?: string;
+}
+
+/**
+ * Mem-parse & memvalidasi ukuran jersey Latber (khusus format XL untuk ukuran custom, s/d 10XL).
+ * - Standar: XS, S, M, L, XL (0 extra).
+ * - Custom: XXL / 2XL (1 extra -> XXL), 3XL..10XL atau XXXL..XXXXXXXXXXL dinormalisasi ringkas ke '3XL'..'10XL'.
+ * - Menolak teks non-XL (mis. 'LD 125cm', 'UNISEX XXL') dan ukuran > 10XL.
+ */
+export function parseLatberJerseySizeInput(
+  rawSize: string | null | undefined,
+  customText?: string | null | undefined
+): ParsedLatberJerseySize {
+  const baseUpper = String(rawSize ?? '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!baseUpper) {
+    return {
+      normalizedSize: null,
+      extraXlSteps: 0,
+      isCustom: false,
+      xlCount: null,
+      error: 'Ukuran jersey wajib dipilih.',
+    };
+  }
+
+  if (['XS', 'S', 'M', 'L', 'XL'].includes(baseUpper)) {
+    return {
+      normalizedSize: baseUpper,
+      extraXlSteps: 0,
+      isCustom: false,
+      xlCount: baseUpper === 'XL' ? 1 : null,
+    };
+  }
+
+  if (baseUpper === 'XXL' || baseUpper === '2XL') {
+    return {
+      normalizedSize: 'XXL',
+      extraXlSteps: 1,
+      isCustom: true,
+      xlCount: 2,
+    };
+  }
+
+  const isCustomToken = baseUpper === 'CUSTOM' || baseUpper.startsWith('CUSTOM:');
+  const targetRaw = isCustomToken
+    ? String(customText ?? (baseUpper.startsWith('CUSTOM:') ? baseUpper.slice(7) : '')).trim()
+    : String(rawSize ?? '').trim();
+
+  if (!targetRaw) {
+    return {
+      normalizedSize: null,
+      extraXlSteps: 0,
+      isCustom: true,
+      xlCount: null,
+      error: `Masukkan ukuran custom format XL (contoh: XXL, 3XL, 4XL s/d ${LATBER_MAX_XL_SIZE}XL).`,
+    };
+  }
+
+  const targetUpper = targetRaw.toUpperCase();
+  const matchNXL = targetUpper.match(/^(\d+)\s*XL$/);
+  const matchXPlusL = targetUpper.match(/^(X+)L$/);
+
+  let xlCount: number | null = null;
+  if (matchNXL) {
+    xlCount = parseInt(matchNXL[1], 10);
+  } else if (matchXPlusL) {
+    xlCount = matchXPlusL[1].length;
+  }
+
+  if (xlCount === null || Number.isNaN(xlCount) || xlCount < 1) {
+    return {
+      normalizedSize: null,
+      extraXlSteps: 0,
+      isCustom: true,
+      xlCount: null,
+      error: `Format ukuran "${targetRaw}" tidak valid. Gunakan format XL saja (contoh: XXL, 3XL, 4XL s/d ${LATBER_MAX_XL_SIZE}XL atau XXXL).`,
+    };
+  }
+
+  if (xlCount > LATBER_MAX_XL_SIZE) {
+    return {
+      normalizedSize: null,
+      extraXlSteps: 0,
+      isCustom: true,
+      xlCount,
+      error: `Ukuran maksimal custom adalah ${LATBER_MAX_XL_SIZE}XL (diterima: ${xlCount}XL).`,
+    };
+  }
+
+  if (xlCount === 1) {
+    return { normalizedSize: 'XL', extraXlSteps: 0, isCustom: false, xlCount: 1 };
+  }
+
+  if (xlCount === 2) {
+    return { normalizedSize: 'XXL', extraXlSteps: 1, isCustom: true, xlCount: 2 };
+  }
+
+  return {
+    normalizedSize: `${xlCount}XL`,
+    extraXlSteps: xlCount - 1,
+    isCustom: true,
+    xlCount,
+  };
+}
+
+export function getLatberCustomExtraXlUnitFee(rules: LatberPricingRule[]): number {
+  const customRule = rules.find((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
+  if (customRule) {
+    return Math.max(0, Number(customRule.amount) || 0);
+  }
+  return DEFAULT_LATBER_EXTRA_XL_FEE;
+}
+
+export function sortLatberJerseySizes(sizes: string[]): string[] {
+  const stdOrder: Record<string, number> = { XS: 1, S: 2, M: 3, L: 4, XL: 5, XXL: 6 };
+  const rank = (s: string): [number, number, string] => {
+    const u = s.toUpperCase();
+    if (stdOrder[u] !== undefined) return [0, stdOrder[u], u];
+    const m = u.match(/^(\d+)XL$/);
+    if (m) return [1, parseInt(m[1], 10), u];
+    return [2, 999, u];
+  };
+  return Array.from(new Set(sizes.filter(Boolean))).sort((a, b) => {
+    const ra = rank(a);
+    const rb = rank(b);
+    if (ra[0] !== rb[0]) return ra[0] - rb[0];
+    if (ra[1] !== rb[1]) return ra[1] - rb[1];
+    return ra[2].localeCompare(rb[2]);
+  });
+}
 
 export const DEFAULT_LATBER_BANNER_BG = '#000000';
 export const LATBER_BANNER_BG_PRESETS = [
@@ -177,6 +316,7 @@ export function calculateLatberItemPrice(
   input: {
     registrasi_type: LatberRegistrationType;
     ukuran_jersey?: LatberJerseySize | string | null;
+    custom_jersey_size?: string | null;
     jersey_type?: LatberJerseyType | string | null;
   }
 ): LatberItemPriceBreakdown {
@@ -209,8 +349,6 @@ export function calculateLatberItemPrice(
   }
 
   const cleanType = (input.jersey_type || '').trim().toLowerCase() as LatberJerseyType;
-  const cleanSize = (input.ukuran_jersey || '').trim().toUpperCase() as LatberJerseySize;
-
   const typeRule = cleanType
     ? rules.find((r) => r.rule_type === 'jersey_type' && r.item_key === cleanType)
     : undefined;
@@ -220,22 +358,39 @@ export function calculateLatberItemPrice(
     errors.push(`Tipe jersey "${cleanType}" tidak tersedia.`);
   }
 
-  const sizeRule = cleanSize
-    ? rules.find((r) => r.rule_type === 'jersey_size' && r.item_key === cleanSize)
-    : undefined;
-  if (!cleanSize) {
-    errors.push('Ukuran jersey wajib dipilih.');
-  } else if (!sizeRule || !sizeRule.is_enabled) {
-    errors.push(`Ukuran jersey "${cleanSize}" tidak tersedia.`);
+  const parsedSize = parseLatberJerseySizeInput(input.ukuran_jersey, input.custom_jersey_size);
+  let resolvedSize: LatberJerseySize | null = null;
+  let jerseySizeFee = 0;
+
+  if (parsedSize.error || !parsedSize.normalizedSize) {
+    errors.push(parsedSize.error || 'Ukuran jersey tidak valid.');
+  } else if (!parsedSize.isCustom) {
+    const sizeRule = rules.find(
+      (r) => r.rule_type === 'jersey_size' && r.item_key === parsedSize.normalizedSize
+    );
+    if (!sizeRule || !sizeRule.is_enabled) {
+      errors.push(`Ukuran jersey "${parsedSize.normalizedSize}" tidak tersedia.`);
+    } else {
+      resolvedSize = sizeRule.item_key as LatberJerseySize;
+      jerseySizeFee = Number(sizeRule.amount) || 0;
+    }
+  } else {
+    const customRule = rules.find((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
+    if (customRule && !customRule.is_enabled) {
+      errors.push(`Ukuran custom "${parsedSize.normalizedSize}" tidak tersedia untuk event ini.`);
+    } else {
+      const unitFee = customRule ? Math.max(0, Number(customRule.amount) || 0) : DEFAULT_LATBER_EXTRA_XL_FEE;
+      resolvedSize = parsedSize.normalizedSize;
+      jerseySizeFee = parsedSize.extraXlSteps * unitFee;
+    }
   }
 
   const jerseyTypeFee = typeRule ? Number(typeRule.amount) || 0 : 0;
-  const jerseySizeFee = sizeRule ? Number(sizeRule.amount) || 0 : 0;
   const totalAmount = Math.max(0, baseAmount + jerseyTypeFee + jerseySizeFee);
 
   return {
     registrasi_type: input.registrasi_type,
-    ukuran_jersey: sizeRule ? (sizeRule.item_key as LatberJerseySize) : null,
+    ukuran_jersey: resolvedSize,
     jersey_type: typeRule ? (typeRule.item_key as LatberJerseyType) : null,
     base_amount: baseAmount,
     jersey_type_fee: jerseyTypeFee,
