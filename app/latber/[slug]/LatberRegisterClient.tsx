@@ -47,7 +47,6 @@ import {
   parseAndValidateLatberExcel,
 } from '@/lib/latberExcelTemplate';
 import LatberPaymentPanel, { type LatberPaymentViewData } from '@/components/latber/LatberPaymentPanel';
-import LatberPromoFooter from '@/components/latber/LatberPromoFooter';
 
 interface QuotaInfo {
   used_latber: number;
@@ -509,7 +508,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       ? 'bg-white/10 border-white/20 text-slate-300 opacity-55 cursor-not-allowed'
       : 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed',
     submitBtn: 'border-2 shadow-xl hover:brightness-110 transition-all',
-    accentPrice: g ? 'text-[#ffd56b] drop-shadow-sm' : 'text-[#9c7811]',
+    accentPrice: g ? 'text-white drop-shadow-sm' : 'text-[#9c7811]',
     mutedText: g ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-600',
     moneyText: g ? 'text-white drop-shadow-sm' : 'text-slate-900',
     moneySubText: g ? 'text-white/95 drop-shadow-sm' : 'text-slate-800',
@@ -1437,8 +1436,6 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             )}
           </div>
         )}
-
-        <LatberPromoFooter variant={hasDetailBg ? 'dark' : 'light'} />
       </div>
 
       {/* Compact Sticky Bottom Total Bar pada Mobile (saat Mode Individu & belum submit) */}
@@ -1446,7 +1443,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
         <div className="fixed bottom-0 inset-x-0 z-30 lg:hidden bg-[#0d1c32]/95 backdrop-blur-md border-t border-[#C9A227]/40 px-4 py-3 flex items-center justify-between gap-3 text-white shadow-2xl">
           <div>
             <span className="text-[10px] uppercase tracking-wider text-slate-300 block">Total Bayar</span>
-            <span className="text-lg font-black font-mono text-[#ffd56b]">
+            <span className={`text-lg font-black font-mono ${hasDetailBg ? 'text-white' : 'text-[#ffd56b]'}`}>
               {individuCalc.order.isFree
                 ? 'GRATIS'
                 : formatRupiah(individuCalc.order.totalPayment)}
