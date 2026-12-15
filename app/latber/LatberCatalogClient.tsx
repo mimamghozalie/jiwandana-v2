@@ -3,7 +3,12 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Calendar, MapPin, ArrowRight, RefreshCw, AlertCircle, Users, Shirt } from 'lucide-react';
-import { formatRupiah } from '@/lib/latberPricing';
+import {
+  formatRupiah,
+  normalizeBannerBgColor,
+  normalizeBannerFit,
+  type LatberBannerFit,
+} from '@/lib/latberPricing';
 
 interface LatberCatalogItem {
   id: string;
@@ -13,6 +18,8 @@ interface LatberCatalogItem {
   event_date: string | null;
   location: string | null;
   banner_url: string | null;
+  banner_bg_color?: string | null;
+  banner_fit?: LatberBannerFit | null;
   starting_price: number;
   payment_mode: string;
   quota: {
@@ -99,11 +106,37 @@ export default function LatberCatalogClient() {
                 key={ev.id}
                 className="rounded-3xl bg-white border border-black/10 overflow-hidden shadow-md hover:shadow-xl transition-all flex flex-col"
               >
-                {ev.banner_url ? (
-                  <div className="relative h-48 bg-slate-200 overflow-hidden">
-                    <img src={ev.banner_url} alt={ev.title} className="w-full h-full object-cover" />
-                  </div>
-                ) : (
+                {ev.banner_url ? (() => {
+                  const bgColor = normalizeBannerBgColor(ev.banner_bg_color);
+                  const fit = normalizeBannerFit(ev.banner_fit);
+                  return (
+                    <div
+                      className={`relative h-48 overflow-hidden ${
+                        fit === 'contain' ? 'flex items-center justify-center p-5 sm:p-6' : ''
+                      }`}
+                      style={{ backgroundColor: bgColor }}
+                    >
+                      <img
+                        src={ev.banner_url}
+                        alt={ev.title}
+                        className={
+                          fit === 'contain'
+                            ? 'max-w-full max-h-full object-contain'
+                            : 'w-full h-full object-cover'
+                        }
+                      />
+                      <span
+                        className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm border ${
+                          ev.registration_status.isOpen
+                            ? 'bg-emerald-950/75 text-emerald-200 border-emerald-400/40'
+                            : 'bg-slate-950/75 text-slate-200 border-white/20'
+                        }`}
+                      >
+                        {ev.registration_status.isOpen ? 'Pendaftaran Dibuka' : 'Ditutup'}
+                      </span>
+                    </div>
+                  );
+                })() : (
                   <div className="h-32 bg-gradient-to-br from-[#0d1c32] via-[#152b4a] to-[#0d1c32] p-6 flex items-end justify-between">
                     <span className="text-xs font-extrabold uppercase tracking-widest text-[#ffd56b]">
                       Latber Series

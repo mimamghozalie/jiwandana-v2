@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServiceClient } from '@/lib/supabaseClient';
-import { slugifyLatberTitle } from '@/lib/latberPricing';
+import {
+  normalizeBannerBgColor,
+  normalizeBannerFit,
+  slugifyLatberTitle,
+} from '@/lib/latberPricing';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +70,8 @@ export async function PATCH(
       if (e.registration_end !== undefined) updatePayload.registration_end = e.registration_end || null;
       if (e.location !== undefined) updatePayload.location = e.location ? String(e.location).trim() : null;
       if (e.banner_url !== undefined) updatePayload.banner_url = e.banner_url ? String(e.banner_url).trim() : null;
+      if (e.banner_bg_color !== undefined) updatePayload.banner_bg_color = normalizeBannerBgColor(e.banner_bg_color);
+      if (e.banner_fit !== undefined) updatePayload.banner_fit = normalizeBannerFit(e.banner_fit);
       if (e.size_chart_url !== undefined) updatePayload.size_chart_url = e.size_chart_url ? String(e.size_chart_url).trim() : null;
       if (e.quota_latber !== undefined) {
         updatePayload.quota_latber = e.quota_latber === '' || e.quota_latber === null ? null : Number(e.quota_latber);

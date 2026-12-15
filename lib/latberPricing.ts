@@ -1,4 +1,5 @@
 export type LatberPaymentMode = 'manual_transfer' | 'free' | 'ipaymu';
+export type LatberBannerFit = 'contain' | 'cover';
 export type LatberRegistrationType = 'latber' | 'jersey_only' | 'latber_jersey';
 export type LatberJerseySize = 'XS' | 'S' | 'M' | 'L' | 'XL' | 'XXL';
 export type LatberJerseyType = 'short_sleeve' | 'long_sleeve' | 'singlet';
@@ -22,6 +23,8 @@ export interface LatberEventRecord {
   registration_end: string | null;
   location: string | null;
   banner_url: string | null;
+  banner_bg_color?: string | null;
+  banner_fit?: LatberBannerFit | null;
   size_chart_url: string | null;
   quota_latber: number | null;
   quota_jersey: number | null;
@@ -74,6 +77,25 @@ export const DEFAULT_LATBER_PRICING_RULES: Omit<LatberPricingRule, 'id' | 'latbe
   { rule_type: 'jersey_size', item_key: 'XL', label: 'XL', amount: 0, is_enabled: true, sort_order: 5 },
   { rule_type: 'jersey_size', item_key: 'XXL', label: 'XXL', amount: 5000, is_enabled: true, sort_order: 6 },
 ];
+
+export const DEFAULT_LATBER_BANNER_BG = '#000000';
+export const LATBER_BANNER_BG_PRESETS = [
+  { label: 'Hitam', hex: '#000000' },
+  { label: 'Navy', hex: '#0d1c32' },
+  { label: 'Slate', hex: '#0f172a' },
+  { label: 'Hijau Hutan', hex: '#064e3b' },
+  { label: 'Putih', hex: '#ffffff' },
+] as const;
+
+export function normalizeBannerBgColor(raw: unknown): string {
+  const s = String(raw ?? '').trim();
+  if (/^#([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$/.test(s)) return s.toLowerCase();
+  return DEFAULT_LATBER_BANNER_BG;
+}
+
+export function normalizeBannerFit(raw: unknown): LatberBannerFit {
+  return raw === 'cover' ? 'cover' : 'contain';
+}
 
 export const LATBER_BULK_MIN_PARTICIPANTS = 5;
 

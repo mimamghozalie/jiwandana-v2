@@ -20,6 +20,9 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import {
+  DEFAULT_LATBER_BANNER_BG,
+  LATBER_BANNER_BG_PRESETS,
+  type LatberBannerFit,
   type LatberEventRecord,
   type LatberPricingRule,
   type LatberRegistrationType,
@@ -29,6 +32,8 @@ import {
   calculateLatberOrderTotals,
   formatRupiah,
   getLatberRuleLabel,
+  normalizeBannerBgColor,
+  normalizeBannerFit,
   normalizeWhatsapp,
 } from '@/lib/latberPricing';
 
@@ -111,10 +116,15 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
     if (!event) return;
     setSaving(true);
     try {
+      const payloadEvent = {
+        ...event,
+        banner_bg_color: normalizeBannerBgColor(event.banner_bg_color),
+        banner_fit: normalizeBannerFit(event.banner_fit),
+      };
       const res = await fetch(`/api/admin/latber/${eventId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ event }),
+        body: JSON.stringify({ event: payloadEvent }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
@@ -229,6 +239,14 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
     if (Number.isNaN(d.getTime())) return '';
     const offset = d.getTimezoneOffset() * 60000;
     return new Date(d.getTime() - offset).toISOString().slice(0, 16);
+  };
+
+  const toColorInputValue = (raw: string | null | undefined) => {
+    const normalized = normalizeBannerBgColor(raw);
+    if (normalized.length === 4) {
+      return `#${normalized[1]}${normalized[1]}${normalized[2]}${normalized[2]}${normalized[3]}${normalized[3]}`;
+    }
+    return normalized;
   };
 
   if (loading) {
@@ -506,6 +524,108 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                   placeholder="URL QRIS Statis"
                   className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
                 />
+              </div>
+            </div>
+            <div className="md:col-span-2 rounded-2xl bg-black/30 border border-white/10 p-4 space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <label className="font-bold text-slate-300 block">Warna Background Banner</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      value={toColorInputValue(event.banner_bg_color)}
+                      onChange={(e) => setEvent({ ...event, banner_bg_color: e.target.value })}
+                      className="w-11 h-10 rounded-lg bg-transparent border border-white/20 cursor-pointer shrink-0 p-0.5"
+                      title="Pilih warna background banner"
+                    />
+                    <input
+                      value={event.banner_bg_color ?? DEFAULT_LATBER_BANNER_BG}
+                      onChange={(e) => setEvent({ ...event, banner_bg_color: e.target.value })}
+                      placeholder="#000000"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none focus:border-[#e9c176]"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {LATBER_BANNER_BG_PRESETS.map((preset) => {
+                      const active = normalizeBannerBgColor(event.banner_bg_color) === preset.hex;
+                      return (
+                        <button
+                          key={preset.hex}
+                          type="button"
+                          onClick={() => setEvent({ ...event, banner_bg_color: preset.hex })}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer transition-all ${
+                            active
+                              ? 'border-[#e9c176] bg-[#e9c176]/15 text-[#e9c176]'
+                              : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                          }`}
+                        >
+                          <span
+                            className="w-3 h-3 rounded-full border border-white/30 shrink-0"
+                            style={{ backgroundColor: preset.hex }}
+                          />
+                          <span>{preset.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <label className="font-bold text-slate-300 block">Mode Tampilan Banner</label>
+                  <select
+                    value={normalizeBannerFit(event.banner_fit)}
+                    onChange={(e) =>
+                      setEvent({ ...event, banner_fit: e.target.value as LatberBannerFit })
+                    }
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-[#e9c176]"
+                  >
+                    <option value="contain">Logo / Utuh (contain)</option>
+                    <option value="cover">Foto Penuh (cover)</option>
+                  </select>
+                  <p className="text-[11px] text-slate-400 leading-relaxed">
+                    Warna background hanya diterapkan pada kotak gambar banner di halaman{' '}
+                    <span className="font-mono text-slate-300">/latber</span> dan{' '}
+                    <span className="font-mono text-slate-300">/latber/{event.slug}</span>.
+                  </p>
+                </div>
+              </div>
+
+              {/* Live Preview Card */}
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between text-[11px] text-slate-400">
+                  <span className="font-semibold text-slate-300">Live Preview Kotak Banner</span>
+                  <span className="font-mono">
+                    {normalizeBannerBgColor(event.banner_bg_color)} • {normalizeBannerFit(event.banner_fit)}
+                  </span>
+                </div>
+                {(() => {
+                  const previewBg = normalizeBannerBgColor(event.banner_bg_color);
+                  const previewFit = normalizeBannerFit(event.banner_fit);
+                  return (
+                    <div
+                      className={`w-full h-44 sm:h-52 rounded-2xl border border-white/15 overflow-hidden ${
+                        previewFit === 'contain' ? 'flex items-center justify-center p-5 sm:p-6' : ''
+                      }`}
+                      style={{ backgroundColor: previewBg }}
+                    >
+                      {event.banner_url?.trim() ? (
+                        <img
+                          src={event.banner_url.trim()}
+                          alt={event.title}
+                          className={
+                            previewFit === 'contain'
+                              ? 'max-w-full max-h-full object-contain'
+                              : 'w-full h-full object-cover'
+                          }
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs text-slate-400">
+                          Isi URL Banner untuk melihat preview gambar di atas warna {previewBg}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             </div>
           </div>

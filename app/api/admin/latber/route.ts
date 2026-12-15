@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServiceClient } from '@/lib/supabaseClient';
-import { DEFAULT_LATBER_PRICING_RULES, slugifyLatberTitle } from '@/lib/latberPricing';
+import {
+  DEFAULT_LATBER_PRICING_RULES,
+  normalizeBannerBgColor,
+  normalizeBannerFit,
+  slugifyLatberTitle,
+} from '@/lib/latberPricing';
 import { isMigrationMissingError } from '@/lib/latberServer';
 
 export const dynamic = 'force-dynamic';
@@ -105,6 +110,8 @@ export async function POST(request: NextRequest) {
           registration_end: null,
           location: src.location,
           banner_url: src.banner_url,
+          banner_bg_color: normalizeBannerBgColor(src.banner_bg_color),
+          banner_fit: normalizeBannerFit(src.banner_fit),
           size_chart_url: src.size_chart_url,
           quota_latber: src.quota_latber,
           quota_jersey: src.quota_jersey,
@@ -176,6 +183,8 @@ export async function POST(request: NextRequest) {
         registration_end: body.registration_end || null,
         location: body.location ? String(body.location).trim() : null,
         banner_url: body.banner_url ? String(body.banner_url).trim() : null,
+        banner_bg_color: normalizeBannerBgColor(body.banner_bg_color),
+        banner_fit: normalizeBannerFit(body.banner_fit),
         size_chart_url: body.size_chart_url ? String(body.size_chart_url).trim() : null,
         quota_latber: body.quota_latber === '' || body.quota_latber === null || body.quota_latber === undefined ? null : Number(body.quota_latber),
         quota_jersey: body.quota_jersey === '' || body.quota_jersey === null || body.quota_jersey === undefined ? null : Number(body.quota_jersey),

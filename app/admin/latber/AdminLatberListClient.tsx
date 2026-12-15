@@ -18,7 +18,16 @@ import {
   Clock,
   X,
 } from 'lucide-react';
-import { formatRupiah, slugifyLatberTitle, type LatberPaymentMode } from '@/lib/latberPricing';
+import {
+  DEFAULT_LATBER_BANNER_BG,
+  LATBER_BANNER_BG_PRESETS,
+  formatRupiah,
+  normalizeBannerBgColor,
+  normalizeBannerFit,
+  slugifyLatberTitle,
+  type LatberBannerFit,
+  type LatberPaymentMode,
+} from '@/lib/latberPricing';
 
 interface AdminLatberItem {
   id: string;
@@ -26,6 +35,9 @@ interface AdminLatberItem {
   title: string;
   location: string | null;
   event_date: string | null;
+  banner_url?: string | null;
+  banner_bg_color?: string | null;
+  banner_fit?: LatberBannerFit | null;
   payment_mode: LatberPaymentMode;
   admin_fee: number;
   is_active: boolean;
@@ -58,6 +70,17 @@ export default function AdminLatberListClient() {
     'Bank BCA\nNo. Rek: 0000000000\nAtas Nama: Jiwandana Event Organizer'
   );
   const [formWa, setFormWa] = useState('6281332152702');
+  const [formBannerUrl, setFormBannerUrl] = useState('');
+  const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
+  const [formBannerFit, setFormBannerFit] = useState<LatberBannerFit>('contain');
+
+  const toColorInputValue = (raw: string) => {
+    const normalized = normalizeBannerBgColor(raw);
+    if (normalized.length === 4) {
+      return `#${normalized[1]}${normalized[1]}${normalized[2]}${normalized[2]}${normalized[3]}${normalized[3]}`;
+    }
+    return normalized;
+  };
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ type, text });
@@ -117,6 +140,9 @@ export default function AdminLatberListClient() {
           admin_fee: Number(formAdminFee) || 0,
           manual_payment_info: formManualInfo.trim() || null,
           whatsapp_contact: formWa.trim() || null,
+          banner_url: formBannerUrl.trim() || null,
+          banner_bg_color: normalizeBannerBgColor(formBannerBgColor),
+          banner_fit: normalizeBannerFit(formBannerFit),
           is_active: true,
           is_registration_open: true,
         }),
@@ -133,6 +159,9 @@ export default function AdminLatberListClient() {
       setFormDate('');
       setFormLocation('');
       setFormAdminFee('0');
+      setFormBannerUrl('');
+      setFormBannerBgColor(DEFAULT_LATBER_BANNER_BG);
+      setFormBannerFit('contain');
       fetchEvents();
     } catch (err: any) {
       showToast('error', err.message || 'Gagal membuat event.');
@@ -488,6 +517,77 @@ export default function AdminLatberListClient() {
                   placeholder="6281332152702"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
                 />
+              </div>
+
+              <div className="space-y-3 pt-2 border-t border-white/10">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">URL Banner / Logo Event (opsional)</label>
+                  <input
+                    value={formBannerUrl}
+                    onChange={(e) => setFormBannerUrl(e.target.value)}
+                    placeholder="https://..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-slate-300">Warna Background Banner</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        value={toColorInputValue(formBannerBgColor)}
+                        onChange={(e) => setFormBannerBgColor(e.target.value)}
+                        className="w-10 h-9 rounded-lg bg-transparent border border-white/20 cursor-pointer shrink-0 p-0.5"
+                        title="Pilih warna background banner"
+                      />
+                      <input
+                        value={formBannerBgColor}
+                        onChange={(e) => setFormBannerBgColor(e.target.value)}
+                        placeholder="#000000"
+                        className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 pt-0.5">
+                      {LATBER_BANNER_BG_PRESETS.map((preset) => {
+                        const active = normalizeBannerBgColor(formBannerBgColor) === preset.hex;
+                        return (
+                          <button
+                            key={preset.hex}
+                            type="button"
+                            onClick={() => setFormBannerBgColor(preset.hex)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer transition-all ${
+                              active
+                                ? 'border-[#e9c176] bg-[#e9c176]/15 text-[#e9c176]'
+                                : 'border-white/15 bg-white/5 text-slate-300 hover:bg-white/10'
+                            }`}
+                          >
+                            <span
+                              className="w-2.5 h-2.5 rounded-full border border-white/30 shrink-0"
+                              style={{ backgroundColor: preset.hex }}
+                            />
+                            <span>{preset.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="font-bold text-slate-300">Mode Tampilan Banner</label>
+                    <select
+                      value={formBannerFit}
+                      onChange={(e) => setFormBannerFit(e.target.value as LatberBannerFit)}
+                      className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                    >
+                      <option value="contain">Logo / Utuh (contain)</option>
+                      <option value="cover">Foto Penuh (cover)</option>
+                    </select>
+                    <p className="text-[10px] text-slate-400">
+                      Pilih <strong>Logo / Utuh</strong> agar logo tidak terpotong; <strong>Foto Penuh</strong> untuk foto landscape.
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div className="pt-2 flex justify-end gap-2">

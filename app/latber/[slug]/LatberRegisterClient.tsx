@@ -31,6 +31,8 @@ import {
   formatRupiah,
   getLatberRuleLabel,
   isValidWhatsapp,
+  normalizeBannerBgColor,
+  normalizeBannerFit,
   registrasiIncludesJersey,
   registrasiIncludesLatber,
 } from '@/lib/latberPricing';
@@ -431,9 +433,28 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
         {/* Event Banner Card */}
         <div className="rounded-3xl bg-gradient-to-br from-[#0d1c32] via-[#132946] to-[#0a1526] text-white overflow-hidden shadow-xl">
-          {event.banner_url && (
-            <img src={event.banner_url} alt={event.title} className="w-full h-48 sm:h-60 object-cover" />
-          )}
+          {event.banner_url && (() => {
+            const bgColor = normalizeBannerBgColor(event.banner_bg_color);
+            const fit = normalizeBannerFit(event.banner_fit);
+            return (
+              <div
+                className={`w-full h-48 sm:h-60 overflow-hidden ${
+                  fit === 'contain' ? 'flex items-center justify-center p-6 sm:p-8' : ''
+                }`}
+                style={{ backgroundColor: bgColor }}
+              >
+                <img
+                  src={event.banner_url}
+                  alt={event.title}
+                  className={
+                    fit === 'contain'
+                      ? 'max-w-full max-h-full object-contain'
+                      : 'w-full h-full object-cover'
+                  }
+                />
+              </div>
+            );
+          })()}
           <div className="p-6 sm:p-8 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-0.5 rounded-full bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#ffd56b] text-[10px] font-extrabold uppercase tracking-widest">
