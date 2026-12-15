@@ -495,9 +495,26 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           <span>Semua Event Latber</span>
         </Link>
 
-        {/* Event Banner Card */}
-        <div className="rounded-3xl bg-gradient-to-br from-[#0d1c32] via-[#132946] to-[#0a1526] text-white overflow-hidden shadow-xl">
+        {/* Event Header / Banner */}
+        <div
+          className={
+            hasDetailBg
+              ? 'text-white text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5'
+              : 'rounded-3xl bg-gradient-to-br from-[#0d1c32] via-[#132946] to-[#0a1526] text-white text-center overflow-hidden shadow-xl'
+          }
+        >
           {event.banner_url && (() => {
+            if (hasDetailBg) {
+              return (
+                <div className="flex items-center justify-center">
+                  <img
+                    src={event.banner_url}
+                    alt={event.title}
+                    className="mx-auto max-h-44 sm:max-h-56 w-auto max-w-full object-contain drop-shadow-xl"
+                  />
+                </div>
+              );
+            }
             const bgColor = normalizeBannerBgColor(event.banner_bg_color);
             const fit = normalizeBannerFit(event.banner_fit);
             return (
@@ -518,7 +535,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
               </div>
             );
           })()}
-          <div className="p-6 sm:p-8 space-y-3">
+          <div className={hasDetailBg ? 'space-y-3' : 'p-6 sm:p-8 space-y-3'}>
             {/* <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-0.5 rounded-full bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#ffd56b] text-[10px] font-extrabold uppercase tracking-widest">
                 Latber Series
@@ -533,13 +550,29 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 {regOpenState.isOpen ? 'Pendaftaran Dibuka' : regOpenState.reason || 'Ditutup'}
               </span>
             </div> */}
-            <h1 className="font-sans text-2xl sm:text-3xl font-black tracking-tight">{event.title}</h1>
+            <h1
+              className={
+                event.banner_url
+                  ? 'sr-only'
+                  : 'font-sans text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-md'
+              }
+            >
+              {event.title}
+            </h1>
             {event.description && (
-              <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+              <p
+                className={`text-xs sm:text-sm max-w-3xl mx-auto leading-relaxed ${
+                  hasDetailBg ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-300'
+                }`}
+              >
                 {event.description}
               </p>
             )}
-            <div className="flex flex-wrap gap-x-6 gap-y-2 text-xs text-slate-200 pt-1">
+            <div
+              className={`flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs pt-1 ${
+                hasDetailBg ? 'text-slate-100 drop-shadow-sm' : 'text-slate-200'
+              }`}
+            >
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className="w-4 h-4 text-[#ffd56b]" />
                 {event.event_date
