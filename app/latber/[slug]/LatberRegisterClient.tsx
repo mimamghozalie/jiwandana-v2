@@ -37,8 +37,6 @@ import {
   getLatberCustomExtraXlUnitFee,
   getLatberRuleLabel,
   isValidWhatsapp,
-  normalizeBannerBgColor,
-  normalizeBannerFit,
   normalizeWhatsapp,
   parseLatberJerseySizeInput,
   registrasiIncludesJersey,
@@ -551,47 +549,24 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           <span>Semua Event Latber</span>
         </Link>
 
-        {/* Event Header / Banner */}
+        {/* Event Header / Logo — selalu frameless & rata tengah */}
         <div
-          className={
-            hasDetailBg
-              ? 'text-white text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5'
-              : 'rounded-3xl bg-gradient-to-br from-[#0d1c32] via-[#132946] to-[#0a1526] text-white text-center overflow-hidden shadow-xl'
-          }
+          className={`text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5 ${
+            hasDetailBg ? 'text-white' : 'text-slate-900'
+          }`}
         >
-          {event.banner_url && (() => {
-            if (hasDetailBg) {
-              return (
-                <div className="flex items-center justify-center">
-                  <img
-                    src={event.banner_url}
-                    alt={event.title}
-                    className="mx-auto max-h-44 sm:max-h-56 w-auto max-w-full object-contain drop-shadow-xl"
-                  />
-                </div>
-              );
-            }
-            const bgColor = normalizeBannerBgColor(event.banner_bg_color);
-            const fit = normalizeBannerFit(event.banner_fit);
-            return (
-              <div
-                className={`w-full h-48 sm:h-60 overflow-hidden ${fit === 'contain' ? 'flex items-center justify-center p-6 sm:p-8' : ''
-                  }`}
-                style={{ backgroundColor: bgColor }}
-              >
-                <img
-                  src={event.banner_url}
-                  alt={event.title}
-                  className={
-                    fit === 'contain'
-                      ? 'max-w-full max-h-full object-contain'
-                      : 'w-full h-full object-cover'
-                  }
-                />
-              </div>
-            );
-          })()}
-          <div className={hasDetailBg ? 'space-y-3' : 'p-6 sm:p-8 space-y-3'}>
+          {event.banner_url && (
+            <div className="flex items-center justify-center">
+              <img
+                src={event.banner_url}
+                alt={event.title}
+                className={`mx-auto max-h-44 sm:max-h-56 w-auto max-w-full object-contain ${
+                  hasDetailBg ? 'drop-shadow-xl' : 'drop-shadow-sm'
+                }`}
+              />
+            </div>
+          )}
+          <div className="space-y-3">
             {/* <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-0.5 rounded-full bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#ffd56b] text-[10px] font-extrabold uppercase tracking-widest">
                 Latber Series
@@ -610,7 +585,9 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
               className={
                 event.banner_url
                   ? 'sr-only'
-                  : 'font-sans text-2xl sm:text-4xl font-black tracking-tight text-white drop-shadow-md'
+                  : `font-sans text-2xl sm:text-4xl font-black tracking-tight ${
+                      hasDetailBg ? 'text-white drop-shadow-md' : 'text-slate-900'
+                    }`
               }
             >
               {event.title}
@@ -618,7 +595,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             {event.description && (
               <p
                 className={`text-xs sm:text-sm max-w-3xl mx-auto leading-relaxed ${
-                  hasDetailBg ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-300'
+                  hasDetailBg ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-600'
                 }`}
               >
                 {event.description}
@@ -626,11 +603,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             )}
             <div
               className={`flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs pt-1 ${
-                hasDetailBg ? 'text-slate-100 drop-shadow-sm' : 'text-slate-200'
+                hasDetailBg ? 'text-slate-100 drop-shadow-sm' : 'text-slate-700'
               }`}
             >
               <span className="inline-flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-[#ffd56b]" />
+                <Calendar className={`w-4 h-4 ${hasDetailBg ? 'text-[#ffd56b]' : 'text-[#C9A227]'}`} />
                 {event.event_date
                   ? new Date(event.event_date).toLocaleDateString('id-ID', {
                     weekday: 'long',
@@ -641,18 +618,18 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   : 'Tanggal segera diumumkan'}
               </span>
               <span className="inline-flex items-center gap-1.5">
-                <MapPin className="w-4 h-4 text-[#ffd56b]" />
+                <MapPin className={`w-4 h-4 ${hasDetailBg ? 'text-[#ffd56b]' : 'text-[#C9A227]'}`} />
                 {event.location || 'Lokasi segera diumumkan'}
               </span>
               {quota?.remaining_latber !== null && quota?.remaining_latber !== undefined && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Users className="w-4 h-4 text-[#ffd56b]" />
+                  <Users className={`w-4 h-4 ${hasDetailBg ? 'text-[#ffd56b]' : 'text-[#C9A227]'}`} />
                   {quota.latber_full ? 'Kuota Latber Penuh' : `Sisa ${quota.remaining_latber} slot Latber`}
                 </span>
               )}
               {quota?.remaining_jersey !== null && quota?.remaining_jersey !== undefined && (
                 <span className="inline-flex items-center gap-1.5">
-                  <Shirt className="w-4 h-4 text-[#ffd56b]" />
+                  <Shirt className={`w-4 h-4 ${hasDetailBg ? 'text-[#ffd56b]' : 'text-[#C9A227]'}`} />
                   {quota.jersey_full ? 'Kuota Jersey Penuh' : `Sisa ${quota.remaining_jersey} pcs Jersey`}
                 </span>
               )}

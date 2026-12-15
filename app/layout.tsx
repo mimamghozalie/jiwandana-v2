@@ -5,17 +5,15 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://jiwandana.com'),
-  title: "JIWANDANA Event Organizer - Professional & Luxury Events",
+  title: "JIWANDANA Event Organizer - Professional Sport Events",
   description:
-    "Penyedia layanan perencanaan dan produksi event profesional berkelas tinggi. Kami merancang kejuaraan beladiri akbar, festival seni budaya nusantara, gala dinner korporat, dan perlombaan spektakuler.",
+    "Penyedia layanan perencanaan dan produksi event profesional berkelas tinggi. Kami merancang kejuaraan beladiri akbar, festival seni budaya nusantara, trailrun dan perlombaan spektakuler.",
   keywords: [
     "event organizer",
     "eo mojokerto",
     "eo jawa timur",
     "kejuaraan pencak silat",
-    "koni championship",
-    "wedding organizer",
-    "corporate gathering",
+    "trailrun",
     "konser musik",
     "JIWANDANA",
   ],
