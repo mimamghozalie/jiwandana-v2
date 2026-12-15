@@ -25,12 +25,13 @@ export default function Navbar() {
     return false;
   };
 
-  // Hide Navbar on the root portal page, all admin CMS pages, silat page, and trailrun bio_peserta
+  // Hide Navbar on the root portal page, all admin CMS pages, silat page, trailrun bio_peserta, and latber pages
   if (
     pathname === '/' ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/silat') ||
-    pathname.startsWith('/trailrun/bio_peserta')
+    pathname.startsWith('/trailrun/bio_peserta') ||
+    pathname.startsWith('/latber')
   ) {
     return null;
   }

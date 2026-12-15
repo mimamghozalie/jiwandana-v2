@@ -9,6 +9,7 @@ import {
   normalizeBannerFit,
   type LatberBannerFit,
 } from '@/lib/latberPricing';
+import LatberPromoFooter from '@/components/latber/LatberPromoFooter';
 
 interface LatberCatalogItem {
   id: string;
@@ -59,7 +60,7 @@ export default function LatberCatalogClient() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-[#0d1c32] text-slate-900 font-sans overflow-hidden pt-28 sm:pt-36 pb-20 sm:pb-24 px-4 sm:px-6">
+    <div className="relative min-h-screen bg-[#0d1c32] text-slate-900 font-sans overflow-hidden pt-14 sm:pt-20 pb-10 sm:pb-12 px-4 sm:px-6 flex flex-col">
       {/* Full-Page WebP Mountain Background */}
       <img
         src="/assets/latber-hero-bg.webp"
@@ -69,14 +70,14 @@ export default function LatberCatalogClient() {
       />
       <div className="absolute inset-0 bg-gradient-to-b from-[#0d1c32]/70 via-[#0d1c32]/40 to-[#06111e]/75 pointer-events-none" />
 
-      <div className="relative z-10 max-w-5xl mx-auto space-y-10">
+      <div className="relative z-10 w-full max-w-5xl mx-auto space-y-10 flex-1 flex flex-col">
         {/* Hero */}
         <div className="max-w-2xl mx-auto text-center space-y-3.5">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#C9A227]/25 backdrop-blur-sm border border-[#ffd56b]/50 text-[#ffd56b] text-[11px] font-extrabold uppercase tracking-widest shadow-sm">
-            Jiwandana Latber Series
+            Latber Series
           </div>
           <h1 className="font-sans text-3xl sm:text-5xl font-black tracking-tight text-white drop-shadow-md">
-            Info Latber
+            Info Latihan Bersama Trailrun
           </h1>
           <p className="text-sm sm:text-base text-slate-100/90 leading-relaxed drop-shadow-sm">
             Pilih seri Latihan Bersama yang sedang dibuka. Tersedia paket Latber, Jersey Only, bundling Latber + Jersey, serta pendaftaran komunitas minimal 5 peserta melalui Excel.
@@ -120,9 +121,8 @@ export default function LatberCatalogClient() {
                   const fit = normalizeBannerFit(ev.banner_fit);
                   return (
                     <div
-                      className={`relative h-48 overflow-hidden ${
-                        fit === 'contain' ? 'flex items-center justify-center p-5 sm:p-6' : ''
-                      }`}
+                      className={`relative h-48 overflow-hidden ${fit === 'contain' ? 'flex items-center justify-center p-5 sm:p-6' : ''
+                        }`}
                       style={{ backgroundColor: bgColor }}
                     >
                       <img
@@ -135,11 +135,10 @@ export default function LatberCatalogClient() {
                         }
                       />
                       <span
-                        className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm border ${
-                          ev.registration_status.isOpen
-                            ? 'bg-emerald-950/75 text-emerald-200 border-emerald-400/40'
-                            : 'bg-slate-950/75 text-slate-200 border-white/20'
-                        }`}
+                        className={`absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-bold backdrop-blur-sm border ${ev.registration_status.isOpen
+                          ? 'bg-emerald-950/75 text-emerald-200 border-emerald-400/40'
+                          : 'bg-slate-950/75 text-slate-200 border-white/20'
+                          }`}
                       >
                         {ev.registration_status.isOpen ? 'Pendaftaran Dibuka' : 'Ditutup'}
                       </span>
@@ -152,8 +151,8 @@ export default function LatberCatalogClient() {
                     </span>
                     <span
                       className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${ev.registration_status.isOpen
-                          ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
-                          : 'bg-white/10 text-slate-300 border border-white/20'
+                        ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/30'
+                        : 'bg-white/10 text-slate-300 border border-white/20'
                         }`}
                     >
                       {ev.registration_status.isOpen ? 'Pendaftaran Dibuka' : 'Ditutup'}
@@ -239,6 +238,10 @@ export default function LatberCatalogClient() {
             ))}
           </div>
         )}
+
+        <div className="mt-auto pt-4">
+          <LatberPromoFooter variant="dark" />
+        </div>
       </div>
     </div>
   );

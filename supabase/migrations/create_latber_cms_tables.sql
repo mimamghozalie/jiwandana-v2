@@ -171,7 +171,7 @@ VALUES (
   0,
   'manual_transfer',
   E'Bank BCA\nNo. Rek: 0000000000\nAtas Nama: Jiwandana Event Organizer\n(Mohon ubah nomor rekening ini melalui CMS /admin/latber)',
-  '6281332152702',
+  '6285186151653',
   true,
   true
 )

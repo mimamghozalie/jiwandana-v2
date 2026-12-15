@@ -6,12 +6,13 @@ import { usePathname } from 'next/navigation';
 export default function Footer() {
   const pathname = usePathname();
 
-  // Hide on root page, all admin CMS pages, silat page, and trailrun bio_peserta
+  // Hide on root page, all admin CMS pages, silat page, trailrun bio_peserta, and latber pages (replaced by promo footer)
   if (
     pathname === '/' ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/silat') ||
-    pathname.startsWith('/trailrun/bio_peserta')
+    pathname.startsWith('/trailrun/bio_peserta') ||
+    pathname.startsWith('/latber')
   ) {
     return null;
   }

@@ -114,7 +114,7 @@ export default function LatberPaymentPanel({
     }
   };
 
-  const waAdmin = normalizeWhatsapp(event.whatsapp_contact || '6281332152702');
+  const waAdmin = normalizeWhatsapp(event.whatsapp_contact || '6285186151653');
   const waText = encodeURIComponent(
     `Halo admin ${event.title}, saya ingin konfirmasi pembayaran Latber.\nOrder ID: ${payment.order_id}\nNama: ${
       payment.registration_mode === 'bulk'

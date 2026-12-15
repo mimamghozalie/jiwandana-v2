@@ -69,7 +69,7 @@ export default function AdminLatberListClient() {
   const [formManualInfo, setFormManualInfo] = useState(
     'Bank BCA\nNo. Rek: 0000000000\nAtas Nama: Jiwandana Event Organizer'
   );
-  const [formWa, setFormWa] = useState('6281332152702');
+  const [formWa, setFormWa] = useState('6285186151653');
   const [formBannerUrl, setFormBannerUrl] = useState('');
   const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
   const [formBannerFit, setFormBannerFit] = useState<LatberBannerFit>('contain');
@@ -514,7 +514,7 @@ export default function AdminLatberListClient() {
                 <input
                   value={formWa}
                   onChange={(e) => setFormWa(e.target.value)}
-                  placeholder="6281332152702"
+                  placeholder="6285186151653"
                   className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
                 />
               </div>

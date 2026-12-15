@@ -17,7 +17,7 @@ export default async function LatberRegisterPage({
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#f8f8f8] pt-32 flex items-start justify-center p-6 text-slate-600">
+        <div className="min-h-screen bg-[#f8f8f8] pt-16 flex items-start justify-center p-6 text-slate-600">
           <div className="flex items-center gap-2.5 text-sm font-semibold">
             <RefreshCw className="w-5 h-5 text-[#C9A227] animate-spin" />
             <span>Memuat Form Pendaftaran Latber...</span>

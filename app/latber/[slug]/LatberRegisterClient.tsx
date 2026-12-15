@@ -46,6 +46,7 @@ import {
   parseAndValidateLatberExcel,
 } from '@/lib/latberExcelTemplate';
 import LatberPaymentPanel, { type LatberPaymentViewData } from '@/components/latber/LatberPaymentPanel';
+import LatberPromoFooter from '@/components/latber/LatberPromoFooter';
 
 interface QuotaInfo {
   used_latber: number;
@@ -431,7 +432,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f8f8f8] pt-32 flex items-start justify-center p-6 text-slate-600">
+      <div className="min-h-screen bg-[#f8f8f8] pt-16 flex items-start justify-center p-6 text-slate-600">
         <div className="flex items-center gap-2.5 text-sm font-semibold">
           <RefreshCw className="w-5 h-5 text-[#C9A227] animate-spin" />
           <span>Memuat Detail Latber...</span>
@@ -442,7 +443,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
   if (errorMsg || !event) {
     return (
-      <div className="min-h-screen bg-[#f8f8f8] pt-32 px-4 pb-20">
+      <div className="min-h-screen bg-[#f8f8f8] pt-16 px-4 pb-20">
         <div className="max-w-lg mx-auto bg-white border-2 border-rose-200 rounded-3xl p-8 text-center space-y-4 shadow-lg">
           <AlertCircle className="w-10 h-10 text-rose-500 mx-auto" />
           <h1 className="font-sans text-xl font-bold text-slate-900">Event Tidak Ditemukan</h1>
@@ -460,7 +461,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
   }
 
   return (
-    <div className="min-h-screen bg-[#f8f8f8] text-slate-900 font-sans pt-28 sm:pt-32 pb-28 sm:pb-20 px-4 sm:px-6">
+    <div className="min-h-screen bg-[#f8f8f8] text-slate-900 font-sans pt-8 sm:pt-12 pb-28 sm:pb-20 px-4 sm:px-6">
       <div className="max-w-5xl mx-auto space-y-6">
         {/* Back link */}
         <Link
@@ -1001,7 +1002,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                 {/* Desktop Sticky Ringkasan Biaya */}
                 <div className="lg:col-span-1">
-                  <div className="lg:sticky lg:top-28 rounded-3xl bg-white border border-black/10 p-6 shadow-md space-y-4">
+                  <div className="lg:sticky lg:top-8 rounded-3xl bg-white border border-black/10 p-6 shadow-md space-y-4">
                     <h3 className="font-sans text-sm font-black uppercase tracking-wider text-slate-900">
                       Ringkasan Biaya
                     </h3>
@@ -1292,6 +1293,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             )}
           </div>
         )}
+
+        <LatberPromoFooter variant="light" />
       </div>
 
       {/* Compact Sticky Bottom Total Bar pada Mobile (saat Mode Individu & belum submit) */}
