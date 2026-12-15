@@ -25,6 +25,7 @@ export interface LatberEventRecord {
   banner_url: string | null;
   banner_bg_color?: string | null;
   banner_fit?: LatberBannerFit | null;
+  detail_bg_url?: string | null;
   size_chart_url: string | null;
   quota_latber: number | null;
   quota_jersey: number | null;

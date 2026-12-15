@@ -460,13 +460,36 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     );
   }
 
+  const detailBgUrl = event.detail_bg_url?.trim() || '';
+  const hasDetailBg = Boolean(detailBgUrl);
+
   return (
-    <div className="min-h-screen bg-[#f8f8f8] text-slate-900 font-sans pt-8 sm:pt-12 pb-28 sm:pb-20 px-4 sm:px-6">
-      <div className="max-w-5xl mx-auto space-y-6">
+    <div
+      className={`relative min-h-screen font-sans overflow-hidden pt-8 sm:pt-12 pb-28 sm:pb-20 px-4 sm:px-6 ${
+        hasDetailBg ? 'bg-[#0d1c32] text-slate-900' : 'bg-[#f8f8f8] text-slate-900'
+      }`}
+    >
+      {hasDetailBg && (
+        <>
+          <img
+            src={detailBgUrl}
+            alt=""
+            aria-hidden="true"
+            className="absolute inset-0 w-full h-full object-cover object-center pointer-events-none select-none"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0d1c32]/75 via-[#0d1c32]/50 to-[#06111e]/80 pointer-events-none" />
+        </>
+      )}
+
+      <div className="relative z-10 max-w-5xl mx-auto space-y-6">
         {/* Back link */}
         <Link
           href="/latber"
-          className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900"
+          className={`inline-flex items-center gap-1.5 text-xs font-bold transition-colors ${
+            hasDetailBg
+              ? 'text-slate-100 hover:text-[#ffd56b] drop-shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Semua Event Latber</span>
@@ -479,9 +502,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             const fit = normalizeBannerFit(event.banner_fit);
             return (
               <div
-                className={`w-full h-48 sm:h-60 overflow-hidden ${
-                  fit === 'contain' ? 'flex items-center justify-center p-6 sm:p-8' : ''
-                }`}
+                className={`w-full h-48 sm:h-60 overflow-hidden ${fit === 'contain' ? 'flex items-center justify-center p-6 sm:p-8' : ''
+                  }`}
                 style={{ backgroundColor: bgColor }}
               >
                 <img
@@ -497,7 +519,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             );
           })()}
           <div className="p-6 sm:p-8 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+            {/* <div className="flex flex-wrap items-center gap-2">
               <span className="px-3 py-0.5 rounded-full bg-[#C9A227]/20 border border-[#C9A227]/40 text-[#ffd56b] text-[10px] font-extrabold uppercase tracking-widest">
                 Latber Series
               </span>
@@ -510,7 +532,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
               >
                 {regOpenState.isOpen ? 'Pendaftaran Dibuka' : regOpenState.reason || 'Ditutup'}
               </span>
-            </div>
+            </div> */}
             <h1 className="font-sans text-2xl sm:text-3xl font-black tracking-tight">{event.title}</h1>
             {event.description && (
               <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
@@ -522,11 +544,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 <Calendar className="w-4 h-4 text-[#ffd56b]" />
                 {event.event_date
                   ? new Date(event.event_date).toLocaleDateString('id-ID', {
-                      weekday: 'long',
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric',
-                    })
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric',
+                  })
                   : 'Tanggal segera diumumkan'}
               </span>
               <span className="inline-flex items-center gap-1.5">
@@ -575,11 +597,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   setMode('individu');
                   setSubmitErr(null);
                 }}
-                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  mode === 'individu'
+                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${mode === 'individu'
                     ? 'bg-[#0d1c32] text-[#ffd56b] shadow-md'
                     : 'text-slate-600 hover:bg-slate-50'
-                }`}
+                  }`}
               >
                 <User className="w-4 h-4" />
                 <span>Daftar Individu</span>
@@ -590,11 +611,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                   setMode('bulk');
                   setSubmitErr(null);
                 }}
-                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${
-                  mode === 'bulk'
+                className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all cursor-pointer ${mode === 'bulk'
                     ? 'bg-[#0d1c32] text-[#ffd56b] shadow-md'
                     : 'text-slate-600 hover:bg-slate-50'
-                }`}
+                  }`}
               >
                 <Users className="w-4 h-4" />
                 <span>Komunitas / Bulk (Min. {LATBER_BULK_MIN_PARTICIPANTS} Org)</span>
@@ -629,11 +649,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         aria-invalid={showErr('nama_lengkap')}
                         aria-describedby={showErr('nama_lengkap') ? 'lb-nama-err' : undefined}
                         placeholder="Sesuai identitas diri"
-                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${
-                          showErr('nama_lengkap')
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${showErr('nama_lengkap')
                             ? 'border-rose-500 bg-rose-50/60'
                             : 'border-slate-300 focus:border-[#C9A227]'
-                        }`}
+                          }`}
                       />
                       {showErr('nama_lengkap') && (
                         <p id="lb-nama-err" className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
@@ -654,11 +673,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                               setJenisKelamin(g);
                               markTouched('jenis_kelamin');
                             }}
-                            className={`py-2.5 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                              jenisKelamin === g
+                            className={`py-2.5 px-4 rounded-xl border text-xs font-bold transition-all cursor-pointer ${jenisKelamin === g
                                 ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
                                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                            }`}
+                              }`}
                           >
                             {g}
                           </button>
@@ -692,11 +710,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         aria-invalid={showErr('alamat')}
                         aria-describedby={showErr('alamat') ? 'lb-alamat-hint lb-alamat-err' : 'lb-alamat-hint'}
                         placeholder="Jalan, RT/RW, Desa/Kelurahan, Kecamatan, Kota"
-                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${
-                          showErr('alamat')
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm outline-none transition-all ${showErr('alamat')
                             ? 'border-rose-500 bg-rose-50/60'
                             : 'border-slate-300 focus:border-[#C9A227]'
-                        }`}
+                          }`}
                       />
                       {showErr('alamat') && (
                         <p id="lb-alamat-err" className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
@@ -724,11 +741,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                         aria-invalid={showErr('no_whatsapp')}
                         aria-describedby={showErr('no_whatsapp') ? 'lb-wa-hint lb-wa-err' : 'lb-wa-hint'}
                         placeholder="081234567890"
-                        className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${
-                          showErr('no_whatsapp')
+                        className={`w-full px-4 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${showErr('no_whatsapp')
                             ? 'border-rose-500 bg-rose-50/60'
                             : 'border-slate-300 focus:border-[#C9A227]'
-                        }`}
+                          }`}
                       />
                       {showErr('no_whatsapp') && (
                         <p id="lb-wa-err" className="text-[11px] text-rose-600 font-semibold flex items-center gap-1">
@@ -758,22 +774,20 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             type="button"
                             disabled={disabled}
                             onClick={() => handleSelectRegistrasi(key)}
-                            className={`text-left p-4 rounded-2xl border-2 transition-all space-y-1.5 ${
-                              disabled
+                            className={`text-left p-4 rounded-2xl border-2 transition-all space-y-1.5 ${disabled
                                 ? 'bg-slate-100 border-slate-200 opacity-60 cursor-not-allowed'
                                 : selected
-                                ? 'bg-[#0d1c32] text-white border-[#C9A227] shadow-lg cursor-pointer'
-                                : 'bg-white border-slate-200 hover:border-[#C9A227]/60 cursor-pointer'
-                            }`}
+                                  ? 'bg-[#0d1c32] text-white border-[#C9A227] shadow-lg cursor-pointer'
+                                  : 'bg-white border-slate-200 hover:border-[#C9A227]/60 cursor-pointer'
+                              }`}
                           >
                             <div className="flex items-center justify-between gap-2">
                               <span className="text-xs font-extrabold">{rule.label}</span>
                               {selected && <CheckCircle2 className="w-4 h-4 text-[#ffd56b] shrink-0" />}
                             </div>
                             <div
-                              className={`text-base font-black font-mono ${
-                                selected ? 'text-[#ffd56b]' : 'text-[#9c7811]'
-                              }`}
+                              className={`text-base font-black font-mono ${selected ? 'text-[#ffd56b]' : 'text-[#9c7811]'
+                                }`}
                             >
                               {event.payment_mode === 'free' || Number(rule.amount) === 0
                                 ? 'GRATIS'
@@ -785,10 +799,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                   ? 'Kuota Latber Penuh'
                                   : 'Kuota Jersey Penuh'
                                 : key === 'latber'
-                                ? 'Tanpa jersey (kolom jersey disembunyikan)'
-                                : key === 'jersey_only'
-                                ? 'Wajib pilih ukuran & tipe jersey'
-                                : 'Ikut lari + paket jersey'}
+                                  ? 'Tanpa jersey (kolom jersey disembunyikan)'
+                                  : key === 'jersey_only'
+                                    ? 'Wajib pilih ukuran & tipe jersey'
+                                    : 'Ikut lari + paket jersey'}
                             </div>
                           </button>
                         );
@@ -831,11 +845,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                   setJerseyType(t.item_key as LatberJerseyType);
                                   markTouched('jersey_type');
                                 }}
-                                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                  selected
+                                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${selected
                                     ? 'bg-amber-50 border-[#C9A227] text-slate-900'
                                     : 'bg-white border-slate-200 hover:border-slate-300 text-slate-700'
-                                }`}
+                                  }`}
                               >
                                 <div className="text-xs font-extrabold">{t.label}</div>
                                 <div className="text-[11px] font-mono font-bold text-[#9c7811]">
@@ -871,11 +884,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                   }
                                   markTouched('ukuran_jersey');
                                 }}
-                                className={`py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer ${
-                                  selected
+                                className={`py-2.5 px-2 rounded-xl border-2 text-center transition-all cursor-pointer ${selected
                                     ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
                                     : 'bg-white border-slate-200 hover:border-slate-300 text-slate-800'
-                                }`}
+                                  }`}
                               >
                                 <div className="text-sm font-black font-mono">
                                   {isCustomOption ? 'Custom' : s.item_key}
@@ -919,11 +931,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                       setCustomJerseySize(value);
                                       markTouched('custom_jersey_size');
                                     }}
-                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${
-                                      active
+                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${active
                                         ? 'bg-[#0d1c32] text-[#ffd56b] border-[#C9A227]'
                                         : 'bg-white border-amber-300 text-slate-700 hover:border-[#C9A227]'
-                                    }`}
+                                      }`}
                                   >
                                     {value} (+{Math.round(extra / 1000)}k)
                                   </button>
@@ -941,11 +952,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                               }}
                               onBlur={() => markTouched('custom_jersey_size')}
                               placeholder={`Contoh: XXL, 3XL, 4XL s/d ${LATBER_MAX_XL_SIZE}XL (atau XXXL)`}
-                              className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm font-mono outline-none transition-all ${
-                                showErr('custom_jersey_size')
+                              className={`w-full px-3.5 py-2.5 rounded-xl bg-white border text-sm font-mono outline-none transition-all ${showErr('custom_jersey_size')
                                   ? 'border-rose-500 bg-rose-50/40'
                                   : 'border-amber-400 focus:border-[#C9A227]'
-                              }`}
+                                }`}
                             />
 
                             {customJerseySize.trim() && parsedCustomSize?.normalizedSize && !parsedCustomSize.error && (
@@ -995,8 +1005,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     {submitting
                       ? 'Menyimpan Pendaftaran...'
                       : individuCalc?.order.isFree
-                      ? 'Daftar Sekarang (Gratis)'
-                      : 'Daftar & Lihat Instruksi Pembayaran'}
+                        ? 'Daftar Sekarang (Gratis)'
+                        : 'Daftar & Lihat Instruksi Pembayaran'}
                   </button>
                 </div>
 
@@ -1060,8 +1070,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                           {individuCalc.order.isFree
                             ? 'Tidak memerlukan pembayaran. Data langsung tercatat terdaftar.'
                             : event.payment_mode === 'manual_transfer'
-                            ? 'Setelah daftar, Anda akan melihat rekening transfer & form upload bukti transfer.'
-                            : 'Integrasi QR Code QRIS iPaymu akan tampil setelah data tersimpan.'}
+                              ? 'Setelah daftar, Anda akan melihat rekening transfer & form upload bukti transfer.'
+                              : 'Integrasi QR Code QRIS iPaymu akan tampil setelah data tersimpan.'}
                         </p>
                       </div>
                     )}
@@ -1219,7 +1229,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                 {row.registrasi_type === 'latber'
                                   ? '-'
                                   : row.jersey_type && row.ukuran_jersey
-                                  ? (
+                                    ? (
                                       <span>
                                         {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)} /{' '}
                                         <strong className="font-mono">{row.ukuran_jersey}</strong>
@@ -1230,7 +1240,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                         )}
                                       </span>
                                     )
-                                  : '-'}
+                                    : '-'}
                               </td>
                               <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
                                 {row.isValid ? formatRupiah(row.total_amount) : '-'}
@@ -1285,8 +1295,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     {bulkSubmitting
                       ? 'Menyimpan Rombongan...'
                       : bulkSummary.order.isFree
-                      ? `Daftar Komunitas Gratis (${bulkSummary.validRows.length} Org)`
-                      : `Daftar Komunitas (${bulkSummary.validRows.length} Org) & Lihat Rekening`}
+                        ? `Daftar Komunitas Gratis (${bulkSummary.validRows.length} Org)`
+                        : `Daftar Komunitas (${bulkSummary.validRows.length} Org) & Lihat Rekening`}
                   </span>
                 </button>
               </form>
@@ -1294,7 +1304,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           </div>
         )}
 
-        <LatberPromoFooter variant="light" />
+        <LatberPromoFooter variant={hasDetailBg ? 'dark' : 'light'} />
       </div>
 
       {/* Compact Sticky Bottom Total Bar pada Mobile (saat Mode Individu & belum submit) */}

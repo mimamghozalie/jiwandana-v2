@@ -670,6 +670,46 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                 })()}
               </div>
             </div>
+
+            <div className="md:col-span-2 rounded-2xl bg-black/30 border border-white/10 p-4 space-y-3">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300 block">
+                  URL Background Halaman Detail Event (opsional)
+                </label>
+                <input
+                  value={event.detail_bg_url || ''}
+                  onChange={(e) => setEvent({ ...event, detail_bg_url: e.target.value })}
+                  placeholder="https://... (contoh: /assets/latber-hero-bg.webp)"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-[#e9c176]"
+                />
+                <p className="text-[11px] text-slate-400">
+                  Terpisah dari <strong>URL Banner Event</strong>. Gambar ini mengisi penuh background halaman{' '}
+                  <span className="font-mono text-slate-300">/latber/{event.slug}</span> dengan overlay gelap agar form tetap mudah dibaca.
+                </p>
+              </div>
+
+              {event.detail_bg_url?.trim() && (
+                <div className="space-y-1.5">
+                  <span className="text-[11px] font-semibold text-slate-300 block">
+                    Preview Background Full Halaman (dengan overlay)
+                  </span>
+                  <div className="relative w-full h-36 sm:h-44 rounded-2xl border border-white/15 overflow-hidden bg-[#0d1c32]">
+                    <img
+                      src={event.detail_bg_url.trim()}
+                      alt={`Background ${event.title}`}
+                      className="absolute inset-0 w-full h-full object-cover object-center"
+                    />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#0d1c32]/75 via-[#0d1c32]/45 to-[#06111e]/80" />
+                    <div className="relative z-10 h-full flex flex-col items-center justify-center text-center px-4">
+                      <span className="text-xs font-bold text-white drop-shadow">{event.title}</span>
+                      <span className="mt-1 px-3 py-1 rounded-lg bg-white/95 text-[10px] font-semibold text-slate-800 shadow">
+                        Area Form Pendaftaran
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-5 pt-2 border-t border-white/10">

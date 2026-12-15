@@ -38,6 +38,7 @@ interface AdminLatberItem {
   banner_url?: string | null;
   banner_bg_color?: string | null;
   banner_fit?: LatberBannerFit | null;
+  detail_bg_url?: string | null;
   payment_mode: LatberPaymentMode;
   admin_fee: number;
   is_active: boolean;
@@ -73,6 +74,7 @@ export default function AdminLatberListClient() {
   const [formBannerUrl, setFormBannerUrl] = useState('');
   const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
   const [formBannerFit, setFormBannerFit] = useState<LatberBannerFit>('contain');
+  const [formDetailBgUrl, setFormDetailBgUrl] = useState('');
 
   const toColorInputValue = (raw: string) => {
     const normalized = normalizeBannerBgColor(raw);
@@ -143,6 +145,7 @@ export default function AdminLatberListClient() {
           banner_url: formBannerUrl.trim() || null,
           banner_bg_color: normalizeBannerBgColor(formBannerBgColor),
           banner_fit: normalizeBannerFit(formBannerFit),
+          detail_bg_url: formDetailBgUrl.trim() || null,
           is_active: true,
           is_registration_open: true,
         }),
@@ -162,6 +165,7 @@ export default function AdminLatberListClient() {
       setFormBannerUrl('');
       setFormBannerBgColor(DEFAULT_LATBER_BANNER_BG);
       setFormBannerFit('contain');
+      setFormDetailBgUrl('');
       fetchEvents();
     } catch (err: any) {
       showToast('error', err.message || 'Gagal membuat event.');
@@ -526,6 +530,16 @@ export default function AdminLatberListClient() {
                     value={formBannerUrl}
                     onChange={(e) => setFormBannerUrl(e.target.value)}
                     placeholder="https://..."
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-300">URL Background Halaman Detail (opsional)</label>
+                  <input
+                    value={formDetailBgUrl}
+                    onChange={(e) => setFormDetailBgUrl(e.target.value)}
+                    placeholder="https://... (terpisah dari banner)"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
                   />
                 </div>
