@@ -53,12 +53,53 @@ export interface LatberPricingRule {
   amount: number;
   is_enabled: boolean;
   sort_order: number;
+  variants?: LatberJerseyVariant[];
+}
+
+export interface LatberJerseyVariant {
+  key: string;
+  label: string;
+  image_url: string;
+}
+
+export function normalizeJerseyVariants(raw: unknown): LatberJerseyVariant[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const result: LatberJerseyVariant[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const rec = item as Record<string, unknown>;
+    const label = String(rec.label ?? '').trim().slice(0, 60);
+    const imageUrl = String(rec.image_url ?? '').trim();
+    if (!label || !imageUrl) continue;
+    const baseKey =
+      String(rec.key ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') ||
+      label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') ||
+      `var-${result.length + 1}`;
+    let uniqueKey = baseKey;
+    let suffix = 2;
+    while (seen.has(uniqueKey)) {
+      uniqueKey = `${baseKey}-${suffix}`;
+      suffix += 1;
+    }
+    seen.add(uniqueKey);
+    result.push({ key: uniqueKey, label, image_url: imageUrl });
+  }
+  return result;
 }
 
 export interface LatberItemPriceBreakdown {
   registrasi_type: LatberRegistrationType;
   ukuran_jersey: LatberJerseySize | null;
   jersey_type: LatberJerseyType | null;
+  jersey_variant: string | null;
   base_amount: number;
   jersey_type_fee: number;
   jersey_size_fee: number;
@@ -380,6 +421,7 @@ export function calculateLatberItemPrice(
     ukuran_jersey?: LatberJerseySize | string | null;
     custom_jersey_size?: string | null;
     jersey_type?: LatberJerseyType | string | null;
+    jersey_variant?: string | null;
   }
 ): LatberItemPriceBreakdown {
   const errors: string[] = [];
@@ -400,6 +442,7 @@ export function calculateLatberItemPrice(
       registrasi_type: input.registrasi_type,
       ukuran_jersey: null,
       jersey_type: null,
+      jersey_variant: null,
       base_amount: baseAmount,
       jersey_type_fee: 0,
       jersey_size_fee: 0,
@@ -418,6 +461,34 @@ export function calculateLatberItemPrice(
     errors.push('Tipe jersey wajib dipilih.');
   } else if (!typeRule || !typeRule.is_enabled) {
     errors.push(`Tipe jersey "${cleanType}" tidak tersedia.`);
+  }
+
+  // Validasi varian jersey (wajib bila tipe jersey memiliki >= 1 varian)
+  const availableVariants = typeRule ? normalizeJerseyVariants(typeRule.variants) : [];
+  let resolvedVariant: string | null = null;
+  if (typeRule && typeRule.is_enabled && availableVariants.length > 0) {
+    const rawVar = String(input.jersey_variant ?? '').trim();
+    if (!rawVar) {
+      errors.push(
+        `Varian jersey wajib dipilih untuk ${typeRule.label} (pilihan: ${availableVariants
+          .map((v) => v.label)
+          .join(', ')}).`
+      );
+    } else {
+      const lowerVar = rawVar.toLowerCase();
+      const matched = availableVariants.find(
+        (v) => v.key.toLowerCase() === lowerVar || v.label.toLowerCase() === lowerVar
+      );
+      if (!matched) {
+        errors.push(
+          `Varian jersey "${rawVar}" tidak valid untuk ${typeRule.label} (pilihan: ${availableVariants
+            .map((v) => v.label)
+            .join(', ')}).`
+        );
+      } else {
+        resolvedVariant = matched.label;
+      }
+    }
   }
 
   const parsedSize = parseLatberJerseySizeInput(input.ukuran_jersey, input.custom_jersey_size);
@@ -454,6 +525,7 @@ export function calculateLatberItemPrice(
     registrasi_type: input.registrasi_type,
     ukuran_jersey: resolvedSize,
     jersey_type: typeRule ? (typeRule.item_key as LatberJerseyType) : null,
+    jersey_variant: resolvedVariant,
     base_amount: baseAmount,
     jersey_type_fee: jerseyTypeFee,
     jersey_size_fee: jerseySizeFee,

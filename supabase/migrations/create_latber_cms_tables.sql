@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS public.latber_pricing_rules (
   amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   is_enabled BOOLEAN NOT NULL DEFAULT true,
   sort_order INT NOT NULL DEFAULT 0,
+  variants JSONB NOT NULL DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   UNIQUE (latber_event_id, rule_type, item_key)
@@ -104,6 +105,7 @@ CREATE TABLE IF NOT EXISTS public.latber_registrations (
     CHECK (registrasi_type IN ('latber', 'jersey_only', 'latber_jersey')),
   ukuran_jersey VARCHAR(50),
   jersey_type VARCHAR(30),
+  jersey_variant VARCHAR(60),
   base_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   jersey_type_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,
   jersey_size_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,

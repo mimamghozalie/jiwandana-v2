@@ -4,6 +4,7 @@ import {
   normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
+  normalizeJerseyVariants,
   normalizeWhatsapp,
   slugifyLatberTitle,
 } from '@/lib/latberPricing';
@@ -129,6 +130,7 @@ export async function PATCH(
         amount: Number(r.amount) || 0,
         is_enabled: r.is_enabled !== false,
         sort_order: typeof r.sort_order === 'number' ? r.sort_order : idx + 1,
+        variants: r.rule_type === 'jersey_type' ? normalizeJerseyVariants(r.variants) : [],
         updated_at: now,
       }));
 

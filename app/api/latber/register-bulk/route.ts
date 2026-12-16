@@ -105,6 +105,7 @@ export async function POST(request: NextRequest) {
         ukuran_jersey: cleanRegType === 'latber' ? null : p.ukuran_jersey,
         custom_jersey_size: cleanRegType === 'latber' ? null : p.custom_jersey_size,
         jersey_type: cleanRegType === 'latber' ? null : p.jersey_type,
+        jersey_variant: cleanRegType === 'latber' ? null : p.jersey_variant,
       });
 
       if (calc.errors.length > 0) {
@@ -131,6 +132,7 @@ export async function POST(request: NextRequest) {
         registrasi_type: cleanRegType,
         ukuran_jersey: calc.ukuran_jersey,
         jersey_type: calc.jersey_type,
+        jersey_variant: calc.jersey_variant,
         base_amount: calc.base_amount,
         jersey_type_fee: calc.jersey_type_fee,
         jersey_size_fee: calc.jersey_size_fee,

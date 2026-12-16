@@ -48,12 +48,16 @@ export async function GET(
       total_amount: Number(r.total_amount) || 0,
     }));
 
-    // Rekap matriks produksi jersey (Tipe x Ukuran) khusus peserta lunas / free
+    // Rekap matriks produksi jersey (Tipe [— Varian] x Ukuran) khusus peserta lunas / free
     const jerseyMatrix: Record<string, Record<string, number>> = {
       short_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
       long_sleeve: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
       singlet: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
     };
+    const rowMap: Record<
+      string,
+      { key: string; jersey_type: string; jersey_variant: string | null; counts: Record<string, number> }
+    > = {};
     const allSizes: string[] = [...LATBER_STANDARD_SIZES];
     let totalJerseyPaid = 0;
 
@@ -71,8 +75,28 @@ export async function GET(
         allSizes.push(sizeKey);
         jerseyMatrix[r.jersey_type][sizeKey] =
           (jerseyMatrix[r.jersey_type][sizeKey] || 0) + 1;
+
+        const cleanVariant = r.jersey_variant ? String(r.jersey_variant).trim() : null;
+        const rowKey = cleanVariant ? `${r.jersey_type}::${cleanVariant.toUpperCase()}` : r.jersey_type;
+        if (!rowMap[rowKey]) {
+          rowMap[rowKey] = {
+            key: rowKey,
+            jersey_type: r.jersey_type,
+            jersey_variant: cleanVariant,
+            counts: { XS: 0, S: 0, M: 0, L: 0, XL: 0 },
+          };
+        }
+        rowMap[rowKey].counts[sizeKey] = (rowMap[rowKey].counts[sizeKey] || 0) + 1;
         totalJerseyPaid += 1;
       }
+    });
+
+    const typeOrder: Record<string, number> = { short_sleeve: 1, long_sleeve: 2, singlet: 3 };
+    const matrixRows = Object.values(rowMap).sort((a, b) => {
+      const oa = typeOrder[a.jersey_type] ?? 99;
+      const ob = typeOrder[b.jersey_type] ?? 99;
+      if (oa !== ob) return oa - ob;
+      return (a.jersey_variant || '').localeCompare(b.jersey_variant || '');
     });
 
     return NextResponse.json({
@@ -84,6 +108,7 @@ export async function GET(
           total_paid: totalJerseyPaid,
           sizes: sortLatberJerseySizes(allSizes),
           matrix: jerseyMatrix,
+          rows: matrixRows,
         },
       },
     });

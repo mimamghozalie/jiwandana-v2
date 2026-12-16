@@ -24,6 +24,7 @@ export interface LatberBulkParticipantRow {
   registrasi_type: LatberRegistrationType | '';
   ukuran_jersey: LatberJerseySize | null;
   jersey_type: LatberJerseyType | null;
+  jersey_variant: string | null;
   base_amount: number;
   jersey_type_fee: number;
   jersey_size_fee: number;
@@ -43,6 +44,7 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
     'Registrasi (Latber / Jersey Only / Latber + Jersey) *',
     'Ukuran Jersey (XS / S / M / L / XL / XXL-10XL)',
     'Jersey Type (Short Sleeve / Long Sleeve / Singlet)',
+    'Varian Jersey (opsional, mis. GREEN / BLUE)',
     'Username iTRA (opsional)',
     'ID iTRA (opsional)',
     'Username UTMB (opsional)',
@@ -63,6 +65,7 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
     '',
     '',
     '',
+    '',
   ];
 
   const guideRowLatberOnly = [
@@ -73,6 +76,7 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
     'Jl. Contoh No. 2, Surabaya',
     '081298765432',
     'Latber',
+    '',
     '',
     '',
     '',
@@ -92,6 +96,7 @@ export function downloadLatberExcelTemplate(eventTitle?: string) {
     { wch: 46 },
     { wch: 44 },
     { wch: 42 },
+    { wch: 36 },
     { wch: 24 },
     { wch: 20 },
     { wch: 24 },
@@ -190,6 +195,7 @@ export async function parseAndValidateLatberExcel(
     const regRaw = getColumnValue(raw, ['registrasi', 'paket', 'jenis daftar']);
     const sizeRaw = getColumnValue(raw, ['ukuran jersey', 'ukuran', 'size']);
     const typeRaw = getColumnValue(raw, ['jersey type', 'tipe jersey', 'model jersey']);
+    const variantRaw = String(getColumnValue(raw, ['varian jersey', 'warna jersey', 'varian']) ?? '').trim() || null;
     const usernameItraRaw = String(getColumnValue(raw, ['username itra']) ?? '').trim() || null;
     const idItraRaw = String(getColumnValue(raw, ['id itra']) ?? '').trim() || null;
     const usernameUtmbRaw = String(getColumnValue(raw, ['username utmb']) ?? '').trim() || null;
@@ -214,6 +220,7 @@ export async function parseAndValidateLatberExcel(
     let total_amount = 0;
     let ukuran_jersey: LatberJerseySize | null = null;
     let jersey_type: LatberJerseyType | null = null;
+    let jersey_variant: string | null = null;
 
     if (registrasi_type) {
       // Reaktif: bila Latber saja, abaikan kolom jersey pada Excel tanpa error
@@ -235,6 +242,7 @@ export async function parseAndValidateLatberExcel(
         registrasi_type,
         ukuran_jersey: rawSize,
         jersey_type: rawType,
+        jersey_variant: registrasi_type === 'latber' ? null : variantRaw,
       });
 
       base_amount = calc.base_amount;
@@ -243,6 +251,7 @@ export async function parseAndValidateLatberExcel(
       total_amount = calc.total_amount;
       ukuran_jersey = calc.ukuran_jersey;
       jersey_type = calc.jersey_type;
+      jersey_variant = calc.jersey_variant;
       calc.errors.forEach((e) => {
         if (parsedSizeResult.error && e === 'Ukuran jersey wajib dipilih.') return;
         if (!errors.includes(e)) errors.push(e);
@@ -263,6 +272,7 @@ export async function parseAndValidateLatberExcel(
       registrasi_type,
       ukuran_jersey,
       jersey_type,
+      jersey_variant,
       base_amount,
       jersey_type_fee,
       jersey_size_fee,

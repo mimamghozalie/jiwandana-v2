@@ -14,6 +14,7 @@ import {
   RefreshCw,
   ArrowLeft,
   Download,
+  Eye,
   Upload,
   ExternalLink,
   FileSpreadsheet,
@@ -29,6 +30,7 @@ import {
   type LatberRegistrationType,
   type LatberJerseySize,
   type LatberJerseyType,
+  type LatberJerseyVariant,
   calculateLatberItemPrice,
   calculateLatberOrderTotals,
   formatFeeBadge,
@@ -37,6 +39,7 @@ import {
   getLatberCustomExtraXlUnitFee,
   getLatberRuleLabel,
   isValidWhatsapp,
+  normalizeJerseyVariants,
   normalizeWhatsapp,
   parseLatberJerseySizeInput,
   registrasiIncludesJersey,
@@ -49,6 +52,7 @@ import {
 } from '@/lib/latberExcelTemplate';
 import LatberPaymentPanel, { type LatberPaymentViewData } from '@/components/latber/LatberPaymentPanel';
 import LatberSponsorshipModal from '@/components/latber/LatberSponsorshipModal';
+import LatberJerseyVariantModal from '@/components/latber/LatberJerseyVariantModal';
 
 interface QuotaInfo {
   used_latber: number;
@@ -92,6 +96,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
   const [ukuranJersey, setUkuranJersey] = useState<LatberJerseySize | null>(null);
   const [customJerseySize, setCustomJerseySize] = useState('');
   const [jerseyType, setJerseyType] = useState<LatberJerseyType | null>(null);
+  const [jerseyVariant, setJerseyVariant] = useState<string | null>(null);
+  const [variantModalRuleKey, setVariantModalRuleKey] = useState<string | null>(null);
 
   // Touched / submit-attempt validation state (validate after interaction)
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -198,6 +204,35 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
   const showJerseySection =
     registrasiType === 'jersey_only' || registrasiType === 'latber_jersey';
 
+  const activeTypeRule = useMemo(
+    () => typeRules.find((r) => r.item_key === jerseyType) || null,
+    [typeRules, jerseyType]
+  );
+  const activeTypeVariants = useMemo(
+    () => (activeTypeRule ? normalizeJerseyVariants(activeTypeRule.variants) : []),
+    [activeTypeRule]
+  );
+  const selectedVariantObj = useMemo(
+    () =>
+      jerseyVariant
+        ? activeTypeVariants.find(
+            (v) => v.label.toLowerCase() === jerseyVariant.toLowerCase()
+          ) || null
+        : null,
+    [activeTypeVariants, jerseyVariant]
+  );
+  const modalTypeRule = useMemo(
+    () =>
+      variantModalRuleKey
+        ? typeRules.find((r) => r.item_key === variantModalRuleKey) || null
+        : null,
+    [typeRules, variantModalRuleKey]
+  );
+  const modalVariants = useMemo(
+    () => (modalTypeRule ? normalizeJerseyVariants(modalTypeRule.variants) : []),
+    [modalTypeRule]
+  );
+
   // Reactive handler saat user berganti pilihan Registrasi
   const handleSelectRegistrasi = (nextType: LatberRegistrationType) => {
     setRegistrasiType(nextType);
@@ -208,11 +243,13 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       setUkuranJersey(null);
       setCustomJerseySize('');
       setJerseyType(null);
+      setJerseyVariant(null);
       setTouched((prev) => {
         const next = { ...prev };
         delete next.ukuran_jersey;
         delete next.custom_jersey_size;
         delete next.jersey_type;
+        delete next.jersey_variant;
         return next;
       });
     } else {
@@ -231,6 +268,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       ukuran_jersey: showJerseySection ? ukuranJersey : null,
       custom_jersey_size: showJerseySection && ukuranJersey === 'CUSTOM' ? customJerseySize : null,
       jersey_type: showJerseySection ? jerseyType : null,
+      jersey_variant: showJerseySection ? jerseyVariant : null,
     });
     const order = calculateLatberOrderTotals({
       mode: 'individu',
@@ -239,7 +277,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       itemsTotal: item.total_amount,
     });
     return { item, order };
-  }, [rules, registrasiType, showJerseySection, ukuranJersey, customJerseySize, jerseyType, event]);
+  }, [rules, registrasiType, showJerseySection, ukuranJersey, customJerseySize, jerseyType, jerseyVariant, event]);
 
   // Field-level errors (ditampilkan setelah blur/interaksi atau percobaan submit)
   const fieldErrors = useMemo(() => {
@@ -250,7 +288,11 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     if (!isValidWhatsapp(noWhatsapp)) errs.no_whatsapp = 'Masukkan nomor WhatsApp valid (contoh: 081234567890).';
     if (!registrasiType) errs.registrasi_type = 'Pilih salah satu paket registrasi.';
     if (showJerseySection) {
-      if (!jerseyType) errs.jersey_type = 'Pilih tipe jersey terlebih dahulu.';
+      if (!jerseyType) {
+        errs.jersey_type = 'Pilih tipe jersey terlebih dahulu.';
+      } else if (activeTypeVariants.length > 0 && !selectedVariantObj) {
+        errs.jersey_variant = `Pilih varian jersey untuk ${activeTypeRule?.label || jerseyType} terlebih dahulu (klik "Lihat Jersey").`;
+      }
       if (!ukuranJersey) {
         errs.ukuran_jersey = 'Pilih ukuran jersey terlebih dahulu.';
       } else if (ukuranJersey === 'CUSTOM') {
@@ -259,7 +301,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       }
     }
     return errs;
-  }, [namaLengkap, jenisKelamin, alamat, noWhatsapp, registrasiType, showJerseySection, jerseyType, ukuranJersey, customJerseySize]);
+  }, [namaLengkap, jenisKelamin, alamat, noWhatsapp, registrasiType, showJerseySection, jerseyType, activeTypeVariants, selectedVariantObj, activeTypeRule, ukuranJersey, customJerseySize]);
 
   const showErr = (field: string) =>
     (submittedAttempt || touched[field]) && Boolean(fieldErrors[field]);
@@ -299,6 +341,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           custom_jersey_size:
             registrasiType === 'latber' || ukuranJersey !== 'CUSTOM' ? null : customJerseySize.trim(),
           jersey_type: registrasiType === 'latber' ? null : jerseyType,
+          jersey_variant: registrasiType === 'latber' ? null : selectedVariantObj?.label || null,
         }),
       });
       const json = await res.json();
@@ -426,6 +469,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             registrasi_type: r.registrasi_type,
             ukuran_jersey: r.registrasi_type === 'latber' ? null : r.ukuran_jersey,
             jersey_type: r.registrasi_type === 'latber' ? null : r.jersey_type,
+            jersey_variant: r.registrasi_type === 'latber' ? null : r.jersey_variant || null,
           })),
         }),
       });
@@ -1042,39 +1086,126 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       </div>
 
                       {/* Jersey Type */}
-                      <div className="space-y-2">
+                      <div className="space-y-2.5">
                         <span className={`text-xs font-bold block ${ui.label}`}>Jersey Type *</span>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                           {typeRules.map((t) => {
                             const selected = jerseyType === t.item_key;
+                            const variants = normalizeJerseyVariants(t.variants);
                             return (
-                              <button
+                              <div
                                 key={t.item_key}
-                                type="button"
-                                onClick={() => {
-                                  setJerseyType(t.item_key as LatberJerseyType);
-                                  markTouched('jersey_type');
-                                }}
-                                style={selected ? accentFillStyle : undefined}
-                                className={`p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                                className={`rounded-xl border-2 transition-all flex flex-col justify-between overflow-hidden ${
                                   selected ? 'shadow-sm' : ui.optionIdle
                                 }`}
+                                style={selected ? accentFillStyle : undefined}
                               >
-                                <div className="text-xs font-extrabold">{t.label}</div>
-                                <div
-                                  className={`text-[11px] font-mono font-bold ${selected ? '' : ui.accentPrice}`}
-                                  style={selected ? { color: accent.subText } : undefined}
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (jerseyType !== t.item_key) {
+                                      setJerseyVariant(null);
+                                      setTouched((prev) => {
+                                        const next = { ...prev };
+                                        delete next.jersey_variant;
+                                        return next;
+                                      });
+                                    }
+                                    setJerseyType(t.item_key as LatberJerseyType);
+                                    markTouched('jersey_type');
+                                  }}
+                                  className="p-3 text-left w-full cursor-pointer"
                                 >
-                                  {formatFeeBadge(t.amount)}
-                                </div>
-                              </button>
+                                  <div className="text-xs font-extrabold">{t.label}</div>
+                                  <div
+                                    className={`text-[11px] font-mono font-bold ${selected ? '' : ui.accentPrice}`}
+                                    style={selected ? { color: accent.subText } : undefined}
+                                  >
+                                    {formatFeeBadge(t.amount)}
+                                  </div>
+                                </button>
+                                {variants.length > 0 && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (jerseyType !== t.item_key) {
+                                        setJerseyType(t.item_key as LatberJerseyType);
+                                        setJerseyVariant(null);
+                                        markTouched('jersey_type');
+                                      }
+                                      setVariantModalRuleKey(t.item_key);
+                                    }}
+                                    className={`w-full px-3 py-2 text-[11px] font-bold border-t inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
+                                      selected
+                                        ? 'border-white/25 bg-black/20 hover:bg-black/30 text-white'
+                                        : g
+                                          ? 'border-white/20 bg-white/10 hover:bg-white/20 text-white'
+                                          : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
+                                    }`}
+                                  >
+                                    <Eye className="w-3.5 h-3.5" />
+                                    <span>
+                                      {selected && selectedVariantObj
+                                        ? `Ganti (${selectedVariantObj.label})`
+                                        : `Lihat Jersey (${variants.length})`}
+                                    </span>
+                                  </button>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
+
+                        {activeTypeVariants.length > 0 && selectedVariantObj && (
+                          <div
+                            className={`rounded-2xl p-3 border flex items-center justify-between gap-3 ${
+                              g
+                                ? 'bg-white/15 border-white/30 text-white'
+                                : 'bg-emerald-50/80 border-emerald-200 text-slate-900'
+                            }`}
+                          >
+                            <div className="flex items-center gap-3 min-w-0">
+                              <div className="w-12 h-12 rounded-xl bg-black/30 border border-white/20 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                                <img
+                                  src={selectedVariantObj.image_url}
+                                  alt={selectedVariantObj.label}
+                                  className="max-w-full max-h-full object-contain"
+                                />
+                              </div>
+                              <div className="min-w-0">
+                                <div className={`text-[10px] font-bold uppercase tracking-wider ${g ? 'text-slate-200' : 'text-emerald-700'}`}>
+                                  Varian Dipilih
+                                </div>
+                                <div className="text-xs font-extrabold truncate">
+                                  {activeTypeRule?.label} /{' '}
+                                  <span className="font-mono">{selectedVariantObj.label}</span>
+                                </div>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => activeTypeRule && setVariantModalRuleKey(activeTypeRule.item_key)}
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border shrink-0 cursor-pointer ${
+                                g
+                                  ? 'bg-white/15 border-white/30 hover:bg-white/25 text-white'
+                                  : 'bg-white border-emerald-300 text-emerald-800 hover:bg-emerald-100'
+                              }`}
+                            >
+                              Ganti
+                            </button>
+                          </div>
+                        )}
+
                         {showErr('jersey_type') && (
                           <p className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
                             <AlertCircle className="w-3.5 h-3.5" />
                             <span>{fieldErrors.jersey_type}</span>
+                          </p>
+                        )}
+                        {showErr('jersey_variant') && (
+                          <p className={`text-[11px] font-semibold flex items-center gap-1 ${ui.errText}`}>
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            <span>{fieldErrors.jersey_variant}</span>
                           </p>
                         )}
                       </div>
@@ -1264,7 +1395,13 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                           <>
                             <div className="flex justify-between">
                               <span className={ui.mutedText}>
-                                Tipe ({jerseyType ? getLatberRuleLabel(rules, 'jersey_type', jerseyType) : 'belum dipilih'})
+                                Tipe (
+                                {jerseyType
+                                  ? `${getLatberRuleLabel(rules, 'jersey_type', jerseyType)}${
+                                      selectedVariantObj ? ` / ${selectedVariantObj.label}` : ''
+                                    }`
+                                  : 'belum dipilih'}
+                                )
                               </span>
                               <span className={`font-mono font-semibold ${ui.moneySubText}`}>
                                 {formatRupiah(individuCalc.item.jersey_type_fee)}
@@ -1481,7 +1618,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                   : row.jersey_type && row.ukuran_jersey
                                     ? (
                                       <span>
-                                        {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)} /{' '}
+                                        {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)}
+                                        {row.jersey_variant ? ` / ${row.jersey_variant}` : ''} /{' '}
                                         <strong className="font-mono">{row.ukuran_jersey}</strong>
                                         {row.jersey_size_fee > 0 && (
                                           <span className={`ml-1 text-[10px] font-mono ${ui.accentPrice}`}>
@@ -1638,6 +1776,24 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
           </span>
         </div>
       )}
+      <LatberJerseyVariantModal
+        isOpen={Boolean(modalTypeRule && modalVariants.length > 0)}
+        onClose={() => setVariantModalRuleKey(null)}
+        jerseyTypeLabel={modalTypeRule?.label || ''}
+        variants={modalVariants}
+        selectedVariantLabel={
+          modalTypeRule && jerseyType === modalTypeRule.item_key ? jerseyVariant : null
+        }
+        onSelectVariant={(v: LatberJerseyVariant) => {
+          if (modalTypeRule) {
+            setJerseyType(modalTypeRule.item_key as LatberJerseyType);
+            setJerseyVariant(v.label);
+            markTouched('jersey_type');
+            markTouched('jersey_variant');
+          }
+        }}
+        accentColor={event.accent_color}
+      />
     </div>
   );
 }

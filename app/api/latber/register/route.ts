@@ -34,6 +34,7 @@ export async function POST(request: NextRequest) {
       ukuran_jersey,
       custom_jersey_size,
       jersey_type,
+      jersey_variant,
     } = body;
 
     if (!slug || typeof slug !== 'string') {
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest) {
       ukuran_jersey: cleanRegType === 'latber' ? null : ukuran_jersey,
       custom_jersey_size: cleanRegType === 'latber' ? null : custom_jersey_size,
       jersey_type: cleanRegType === 'latber' ? null : jersey_type,
+      jersey_variant: cleanRegType === 'latber' ? null : jersey_variant,
     });
 
     if (itemCalc.errors.length > 0) {
@@ -169,6 +171,7 @@ export async function POST(request: NextRequest) {
         registrasi_type: cleanRegType,
         ukuran_jersey: itemCalc.ukuran_jersey,
         jersey_type: itemCalc.jersey_type,
+        jersey_variant: itemCalc.jersey_variant,
         base_amount: itemCalc.base_amount,
         jersey_type_fee: itemCalc.jersey_type_fee,
         jersey_size_fee: itemCalc.jersey_size_fee,

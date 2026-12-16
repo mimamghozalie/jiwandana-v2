@@ -352,7 +352,7 @@ export default function LatberPaymentPanel({
                     <td className="py-2.5 px-3 text-slate-600">
                       {p.registrasi_type === 'latber'
                         ? '-'
-                        : `${p.jersey_type} / ${p.ukuran_jersey}`}
+                        : `${p.jersey_type}${p.jersey_variant ? ` / ${p.jersey_variant}` : ''} / ${p.ukuran_jersey}`}
                     </td>
                     <td className="py-2.5 px-3 text-right font-mono font-bold text-slate-900">
                       {formatRupiah(p.total_amount)}

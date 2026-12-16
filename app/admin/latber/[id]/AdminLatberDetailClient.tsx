@@ -18,6 +18,8 @@ import {
   Calculator,
   ChevronDown,
   ChevronUp,
+  Plus,
+  Trash2,
 } from 'lucide-react';
 import {
   DEFAULT_LATBER_ACCENT_COLOR,
@@ -33,6 +35,7 @@ import {
   type LatberRegistrationType,
   type LatberJerseySize,
   type LatberJerseyType,
+  type LatberJerseyVariant,
   calculateLatberItemPrice,
   calculateLatberOrderTotals,
   expandHexColor,
@@ -42,6 +45,7 @@ import {
   normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
+  normalizeJerseyVariants,
   normalizeWhatsapp,
 } from '@/lib/latberPricing';
 import MediaFieldInput from '@/components/admin/media/MediaFieldInput';
@@ -68,10 +72,17 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
     total_paid: number;
     sizes?: string[];
     matrix: Record<string, Record<string, number>>;
+    rows?: Array<{
+      key: string;
+      jersey_type: string;
+      jersey_variant: string | null;
+      counts: Record<string, number>;
+    }>;
   }>({
     total_paid: 0,
     sizes: [...LATBER_STANDARD_SIZES],
     matrix: {},
+    rows: [],
   });
   const [loadingRegs, setLoadingRegs] = useState(false);
   const [statusFilter, setStatusFilter] = useState('all');
@@ -83,6 +94,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
   const [simMode, setSimMode] = useState<'individu' | 'bulk'>('individu');
   const [simRegType, setSimRegType] = useState<LatberRegistrationType>('latber_jersey');
   const [simJerseyType, setSimJerseyType] = useState<LatberJerseyType>('short_sleeve');
+  const [simJerseyVariant, setSimJerseyVariant] = useState<string>('');
   const [simJerseySize, setSimJerseySize] = useState<LatberJerseySize>('L');
   const [simCustomSize, setSimCustomSize] = useState<string>('XXL');
 
@@ -241,6 +253,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
     const item = calculateLatberItemPrice(rules, {
       registrasi_type: simRegType,
       jersey_type: simRegType === 'latber' ? null : simJerseyType,
+      jersey_variant: simRegType === 'latber' ? null : simJerseyVariant || null,
       ukuran_jersey: simRegType === 'latber' ? null : simJerseySize,
       custom_jersey_size: simRegType === 'latber' || simJerseySize !== 'CUSTOM' ? null : simCustomSize,
     });
@@ -251,7 +264,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       itemsTotal: item.total_amount,
     });
     return { item, order };
-  }, [rules, simRegType, simJerseyType, simJerseySize, simCustomSize, simMode, event]);
+  }, [rules, simRegType, simJerseyType, simJerseyVariant, simJerseySize, simCustomSize, simMode, event]);
 
   const filteredPayments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -934,41 +947,124 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               </div>
             </div>
 
-            {/* C. Penyesuaian Jersey Type */}
+            {/* C. Penyesuaian Jersey Type & Varian Gambar */}
             <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
-              <h3 className="font-sans text-sm font-bold text-white">2. Penyesuaian Biaya Tipe Jersey (+/-)</h3>
-              <div className="space-y-2">
-                {typeRules.map((r) => (
-                  <div
-                    key={r.item_key}
-                    className="grid grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-black/30 border border-white/5"
-                  >
-                    <div className="col-span-5">
-                      <input
-                        value={r.label}
-                        onChange={(e) => updateRule(r.rule_type, r.item_key, { label: e.target.value })}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-semibold"
-                      />
+              <div>
+                <h3 className="font-sans text-sm font-bold text-white">2. Penyesuaian Biaya &amp; Varian Gambar Tipe Jersey</h3>
+                <p className="text-[11px] text-slate-400 mt-0.5">
+                  Tambahkan 2 atau lebih varian gambar (mis. <strong className="text-slate-200">GREEN</strong>, <strong className="text-slate-200">BLUE</strong>). Jika suatu jenis punya varian, peserta <strong>wajib</strong> memilih salah satu lewat tombol <em>Lihat Jersey</em>. Harga tetap mengikuti baris Tipe Jersey.
+                </p>
+              </div>
+              <div className="space-y-3">
+                {typeRules.map((r) => {
+                  const rawVariants: LatberJerseyVariant[] = Array.isArray(r.variants) ? r.variants : [];
+                  const setVariants = (next: LatberJerseyVariant[]) =>
+                    updateRule(r.rule_type, r.item_key, { variants: next });
+
+                  return (
+                    <div
+                      key={r.item_key}
+                      className="p-3 rounded-2xl bg-black/30 border border-white/10 space-y-3"
+                    >
+                      <div className="grid grid-cols-12 gap-2.5 items-center">
+                        <div className="col-span-5">
+                          <input
+                            value={r.label}
+                            onChange={(e) => updateRule(r.rule_type, r.item_key, { label: e.target.value })}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-semibold"
+                          />
+                        </div>
+                        <div className="col-span-5">
+                          <input
+                            type="number"
+                            value={r.amount}
+                            onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Number(e.target.value) || 0 })}
+                            className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-cyan-300 font-mono"
+                          />
+                        </div>
+                        <label className="col-span-2 flex justify-end items-center gap-1.5 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={r.is_enabled}
+                            onChange={(e) => updateRule(r.rule_type, r.item_key, { is_enabled: e.target.checked })}
+                            className="w-4 h-4 accent-cyan-500"
+                          />
+                          <span className="hidden sm:inline text-[10px] text-slate-400">Aktif</span>
+                        </label>
+                      </div>
+
+                      {/* Varian Gambar Jersey */}
+                      <div className="pl-2 sm:pl-3 border-l-2 border-cyan-500/30 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] font-semibold text-slate-300">
+                            Varian / Warna ({rawVariants.length})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setVariants([
+                                ...rawVariants,
+                                { key: `var-${Date.now()}-${rawVariants.length}`, label: '', image_url: '' },
+                              ])
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>Tambah Varian</span>
+                          </button>
+                        </div>
+
+                        {rawVariants.length > 0 && (
+                          <div className="space-y-2">
+                            {rawVariants.map((v, vIdx) => (
+                              <div
+                                key={`${r.item_key}-${v.key}-${vIdx}`}
+                                className="p-2.5 rounded-xl bg-black/35 border border-white/10 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center"
+                              >
+                                <div className="sm:col-span-4">
+                                  <input
+                                    value={v.label}
+                                    onChange={(e) => {
+                                      const next = rawVariants.map((item, idx) =>
+                                        idx === vIdx ? { ...item, label: e.target.value } : item
+                                      );
+                                      setVariants(next);
+                                    }}
+                                    placeholder="Nama varian (mis. GREEN)"
+                                    className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white text-xs font-mono outline-none focus:border-cyan-400"
+                                  />
+                                </div>
+                                <div className="sm:col-span-7">
+                                  <MediaFieldInput
+                                    value={v.image_url}
+                                    onChange={(url) => {
+                                      const next = rawVariants.map((item, idx) =>
+                                        idx === vIdx ? { ...item, image_url: url } : item
+                                      );
+                                      setVariants(next);
+                                    }}
+                                    placeholder="Pilih / upload foto varian"
+                                    modalTitle={`Pilih Foto ${r.label} — ${v.label || `Varian ${vIdx + 1}`}`}
+                                  />
+                                </div>
+                                <div className="sm:col-span-1 flex justify-end">
+                                  <button
+                                    type="button"
+                                    onClick={() => setVariants(rawVariants.filter((_, idx) => idx !== vIdx))}
+                                    title="Hapus varian"
+                                    className="p-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-300 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="col-span-5">
-                      <input
-                        type="number"
-                        value={r.amount}
-                        onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Number(e.target.value) || 0 })}
-                        className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-cyan-300 font-mono"
-                      />
-                    </div>
-                    <label className="col-span-2 flex justify-end items-center gap-1.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={r.is_enabled}
-                        onChange={(e) => updateRule(r.rule_type, r.item_key, { is_enabled: e.target.checked })}
-                        className="w-4 h-4 accent-cyan-500"
-                      />
-                      <span className="hidden sm:inline text-[10px] text-slate-400">Aktif</span>
-                    </label>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -1072,7 +1168,10 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                       <label className="text-slate-400 font-semibold">Tipe Jersey</label>
                       <select
                         value={simJerseyType}
-                        onChange={(e) => setSimJerseyType(e.target.value as LatberJerseyType)}
+                        onChange={(e) => {
+                          setSimJerseyType(e.target.value as LatberJerseyType);
+                          setSimJerseyVariant('');
+                        }}
                         className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
                       >
                         {typeRules.map((r) => (
@@ -1082,6 +1181,28 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                         ))}
                       </select>
                     </div>
+                    {(() => {
+                      const simRule = typeRules.find((r) => r.item_key === simJerseyType);
+                      const simVars = simRule ? normalizeJerseyVariants(simRule.variants) : [];
+                      if (simVars.length === 0) return null;
+                      return (
+                        <div className="space-y-1">
+                          <label className="text-slate-400 font-semibold">Varian Jersey</label>
+                          <select
+                            value={simJerseyVariant}
+                            onChange={(e) => setSimJerseyVariant(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                          >
+                            <option value="">-- Pilih Varian --</option>
+                            {simVars.map((v) => (
+                              <option key={v.key} value={v.label}>
+                                {v.label}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      );
+                    })()}
                     <div className="space-y-1">
                       <label className="text-slate-400 font-semibold">Ukuran Jersey</label>
                       <select
@@ -1177,23 +1298,45 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/5 font-mono">
-                      {['short_sleeve', 'long_sleeve', 'singlet'].map((tKey) => {
-                        const rowObj = jerseySummary.matrix[tKey] || {};
-                        const sub = sizeCols.reduce((sum, s) => sum + (rowObj[s] || 0), 0);
-                        return (
-                          <tr key={tKey}>
-                            <td className="py-2 px-3 text-left font-sans font-semibold text-white">
-                              {getLatberRuleLabel(rules, 'jersey_type', tKey)}
-                            </td>
-                            {sizeCols.map((s) => (
-                              <td key={s} className="py-2 px-3 text-slate-300">
-                                {rowObj[s] || 0}
-                              </td>
-                            ))}
-                            <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
-                          </tr>
-                        );
-                      })}
+                      {jerseySummary.rows && jerseySummary.rows.length > 0
+                        ? jerseySummary.rows.map((row) => {
+                            const sub = sizeCols.reduce((sum, s) => sum + (row.counts[s] || 0), 0);
+                            return (
+                              <tr key={row.key}>
+                                <td className="py-2 px-3 text-left font-sans font-semibold text-white whitespace-nowrap">
+                                  {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)}
+                                  {row.jersey_variant && (
+                                    <span className="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-[10px]">
+                                      {row.jersey_variant}
+                                    </span>
+                                  )}
+                                </td>
+                                {sizeCols.map((s) => (
+                                  <td key={s} className="py-2 px-3 text-slate-300">
+                                    {row.counts[s] || 0}
+                                  </td>
+                                ))}
+                                <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
+                              </tr>
+                            );
+                          })
+                        : ['short_sleeve', 'long_sleeve', 'singlet'].map((tKey) => {
+                            const rowObj = jerseySummary.matrix[tKey] || {};
+                            const sub = sizeCols.reduce((sum, s) => sum + (rowObj[s] || 0), 0);
+                            return (
+                              <tr key={tKey}>
+                                <td className="py-2 px-3 text-left font-sans font-semibold text-white">
+                                  {getLatberRuleLabel(rules, 'jersey_type', tKey)}
+                                </td>
+                                {sizeCols.map((s) => (
+                                  <td key={s} className="py-2 px-3 text-slate-300">
+                                    {rowObj[s] || 0}
+                                  </td>
+                                ))}
+                                <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
+                              </tr>
+                            );
+                          })}
                     </tbody>
                   </table>
                 );
@@ -1368,7 +1511,9 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                                 <td className="py-2 pr-3 text-slate-300">
                                   {m.registrasi_type === 'latber'
                                     ? '-'
-                                    : `${getLatberRuleLabel(rules, 'jersey_type', m.jersey_type)} / ${m.ukuran_jersey}`}
+                                    : `${getLatberRuleLabel(rules, 'jersey_type', m.jersey_type)}${
+                                        m.jersey_variant ? ` / ${m.jersey_variant}` : ''
+                                      } / ${m.ukuran_jersey}`}
                                 </td>
                                 <td className="py-2 pr-3 font-mono text-slate-300">{m.no_whatsapp}</td>
                                 <td className="py-2 pr-3 text-[10px] font-mono text-slate-300 whitespace-nowrap">

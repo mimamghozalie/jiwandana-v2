@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
         .maybeSingle(),
       supabase
         .from('latber_registrations')
-        .select('id, nama_lengkap, nama_bib, jenis_kelamin, username_itra, id_itra, username_utmb, id_utmb, registrasi_type, ukuran_jersey, jersey_type, base_amount, jersey_type_fee, jersey_size_fee, total_amount, payment_status')
+        .select('id, nama_lengkap, nama_bib, jenis_kelamin, username_itra, id_itra, username_utmb, id_utmb, registrasi_type, ukuran_jersey, jersey_type, jersey_variant, base_amount, jersey_type_fee, jersey_size_fee, total_amount, payment_status')
         .eq('payment_id', payment.id)
         .order('created_at', { ascending: true }),
     ]);
