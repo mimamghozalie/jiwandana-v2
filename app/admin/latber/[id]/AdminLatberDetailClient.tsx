@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -90,6 +91,14 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedPaymentIds, setExpandedPaymentIds] = useState<Set<string>>(new Set());
   const [generateBibOnPaid, setGenerateBibOnPaid] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    id: string;
+    nama_lengkap: string;
+    order_id: string;
+    no_bib?: string | null;
+    member_count: number;
+  } | null>(null);
+  const [deletingReg, setDeletingReg] = useState(false);
 
   // Kalkulator simulasi harga di tab pricing
   const [simMode, setSimMode] = useState<'individu' | 'bulk'>('individu');
@@ -257,6 +266,35 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       showToast('error', err.message || 'Gagal memperbarui status.');
     }
   };
+
+  const handleConfirmDeleteParticipant = async () => {
+    if (!deleteTarget) return;
+    setDeletingReg(true);
+    try {
+      const res = await fetch(
+        `/api/admin/latber/${eventId}/registrations?registration_id=${encodeURIComponent(deleteTarget.id)}`,
+        { method: 'DELETE' }
+      );
+      const json = await res.json();
+      if (!res.ok || !json.success) throw new Error(json.message || 'Gagal menghapus peserta.');
+      showToast('success', json.message);
+      setDeleteTarget(null);
+      fetchRegistrations();
+    } catch (err: any) {
+      showToast('error', err.message || 'Gagal menghapus peserta.');
+    } finally {
+      setDeletingReg(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!deleteTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !deletingReg) setDeleteTarget(null);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [deleteTarget, deletingReg]);
 
   const simCalc = useMemo(() => {
     const item = calculateLatberItemPrice(rules, {
@@ -1559,7 +1597,8 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                               <th className="py-1.5 pr-3">iTRA / UTMB</th>
                               <th className="py-1.5 pr-3">Alamat</th>
                               <th className="py-1.5 pr-3 whitespace-nowrap">Waktu Daftar</th>
-                              <th className="py-1.5 text-right">Subtotal</th>
+                              <th className="py-1.5 pr-3 text-right">Subtotal</th>
+                              <th className="py-1.5 text-right">Aksi</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/5">
@@ -1616,8 +1655,37 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                                 <td className="py-2 pr-3 font-mono text-[10px] text-slate-300 whitespace-nowrap">
                                   {formatDateTimeWib(m.created_at)}
                                 </td>
-                                <td className="py-2 text-right font-mono text-[#e9c176]">
+                                <td className="py-2 pr-3 text-right font-mono text-[#e9c176]">
                                   {formatRupiah(m.total_amount)}
+                                </td>
+                                <td className="py-2 text-right whitespace-nowrap">
+                                  {m.payment_status === 'paid' || p.status === 'paid' ? (
+                                    <button
+                                      type="button"
+                                      disabled
+                                      title="Peserta berstatus lunas (paid) tidak dapat dihapus"
+                                      className="p-1.5 rounded-lg bg-white/5 border border-white/10 text-slate-500 opacity-40 cursor-not-allowed"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setDeleteTarget({
+                                          id: m.id,
+                                          nama_lengkap: m.nama_lengkap,
+                                          order_id: p.order_id,
+                                          no_bib: m.no_bib,
+                                          member_count: members.length,
+                                        })
+                                      }
+                                      title={`Hapus ${m.nama_lengkap}`}
+                                      className="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 border border-rose-500/25 text-rose-300 cursor-pointer transition-colors"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  )}
                                 </td>
                               </tr>
                             ))}
@@ -1632,6 +1700,89 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
           </div>
         </div>
       )}
+
+      {/* Confirm Dialog Hapus Peserta */}
+      {deleteTarget &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[110] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 font-sans"
+            onClick={() => {
+              if (!deletingReg) setDeleteTarget(null);
+            }}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="delete-participant-title"
+              className="w-full max-w-md rounded-3xl bg-[#0d1c32] border border-rose-500/30 shadow-2xl p-6 space-y-4 text-xs text-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-rose-500/15 border border-rose-500/30 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5 text-rose-400" />
+                </div>
+                <div className="space-y-1">
+                  <h3
+                    id="delete-participant-title"
+                    className="font-sans text-base font-bold text-white"
+                  >
+                    Hapus Peserta?
+                  </h3>
+                  <p className="text-slate-400">
+                    Tindakan ini permanen dan data yang sudah dihapus tidak dapat dikembalikan.
+                  </p>
+                </div>
+              </div>
+
+              <div className="rounded-2xl bg-black/40 border border-white/10 p-3.5 space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">Nama Peserta</span>
+                  <span className="font-bold text-white text-right">{deleteTarget.nama_lengkap}</span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-400">Order ID</span>
+                  <span className="font-mono text-[#e9c176]">{deleteTarget.order_id}</span>
+                </div>
+                {deleteTarget.no_bib && (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-400">No. BIB</span>
+                    <span className="font-mono font-bold text-emerald-300">
+                      {deleteTarget.no_bib}
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              <p className="text-[11px] text-amber-200/90 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+                {deleteTarget.member_count <= 1
+                  ? 'Karena ini adalah satu-satunya peserta pada order ini, data transaksi pembayaran terkait juga akan ikut terhapus.'
+                  : `Total tagihan dan jumlah peserta pada order ini akan otomatis dihitung ulang (${deleteTarget.member_count - 1} peserta tersisa).`}
+              </p>
+
+              <div className="flex items-center justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={deletingReg}
+                  onClick={() => setDeleteTarget(null)}
+                  className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 font-semibold cursor-pointer disabled:opacity-50"
+                >
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  disabled={deletingReg}
+                  onClick={handleConfirmDeleteParticipant}
+                  className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>{deletingReg ? 'Menghapus...' : 'Ya, Hapus Peserta'}</span>
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
     </div>
   );
 }

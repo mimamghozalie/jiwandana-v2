@@ -1,8 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getSupabaseServiceClient } from '@/lib/supabaseClient';
+import { ADMIN_COOKIE_NAME, verifySessionHash } from '@/lib/auth';
 import { LATBER_STANDARD_SIZES, sortLatberJerseySizes } from '@/lib/latberPricing';
 
 export const dynamic = 'force-dynamic';
+
+async function isAuthorizedAdmin(request: NextRequest): Promise<boolean> {
+  const token = request.cookies.get(ADMIN_COOKIE_NAME)?.value;
+  if (!token) return false;
+  return verifySessionHash(token);
+}
 
 export async function GET(
   _request: NextRequest,
@@ -232,6 +239,156 @@ export async function PATCH(
   } catch (err: any) {
     return NextResponse.json(
       { success: false, message: err.message || 'Gagal memperbarui status pembayaran.' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(
+  request: NextRequest,
+  context: { params: Promise<{ id: string }> }
+) {
+  try {
+    if (!(await isAuthorizedAdmin(request))) {
+      return NextResponse.json(
+        { success: false, message: 'Akses ditolak. Silakan login sebagai admin.' },
+        { status: 401 }
+      );
+    }
+
+    const { id } = await context.params;
+    const { searchParams } = new URL(request.url);
+    let registrationId = (searchParams.get('registration_id') || '').trim();
+
+    if (!registrationId) {
+      try {
+        const body = await request.json();
+        registrationId = String(body?.registration_id || '').trim();
+      } catch {
+        // ignore empty body
+      }
+    }
+
+    if (!registrationId) {
+      return NextResponse.json(
+        { success: false, message: 'registration_id wajib diisi.' },
+        { status: 400 }
+      );
+    }
+
+    const supabase = getSupabaseServiceClient();
+
+    const { data: target, error: findErr } = await supabase
+      .from('latber_registrations')
+      .select('id, payment_id, nama_lengkap, no_bib, payment_status')
+      .eq('id', registrationId)
+      .eq('latber_event_id', id)
+      .maybeSingle();
+
+    if (findErr) {
+      return NextResponse.json({ success: false, message: findErr.message }, { status: 500 });
+    }
+    if (!target) {
+      return NextResponse.json(
+        { success: false, message: 'Data peserta tidak ditemukan.' },
+        { status: 404 }
+      );
+    }
+
+    const { data: parentPay } = await supabase
+      .from('latber_payments')
+      .select('status')
+      .eq('id', target.payment_id)
+      .eq('latber_event_id', id)
+      .maybeSingle();
+
+    if (target.payment_status === 'paid' || parentPay?.status === 'paid') {
+      return NextResponse.json(
+        {
+          success: false,
+          message: 'Peserta berstatus lunas (paid) tidak dapat dihapus.',
+        },
+        { status: 400 }
+      );
+    }
+
+    const { error: delErr } = await supabase
+      .from('latber_registrations')
+      .delete()
+      .eq('id', registrationId)
+      .eq('latber_event_id', id);
+
+    if (delErr) {
+      return NextResponse.json({ success: false, message: delErr.message }, { status: 500 });
+    }
+
+    // Sinkronkan parent payment: hapus bila kosong, atau hitung ulang bila masih ada peserta lain
+    const { data: remaining, error: remErr } = await supabase
+      .from('latber_registrations')
+      .select('total_amount')
+      .eq('payment_id', target.payment_id)
+      .eq('latber_event_id', id);
+
+    if (remErr) {
+      console.error('[Admin Latber DELETE] Error checking remaining participants:', remErr);
+      return NextResponse.json({
+        success: true,
+        message: `Peserta "${target.nama_lengkap}" dihapus, namun gagal menyinkronkan total order.`,
+      });
+    }
+
+    if (!remaining || remaining.length === 0) {
+      const { error: delPayErr } = await supabase
+        .from('latber_payments')
+        .delete()
+        .eq('id', target.payment_id)
+        .eq('latber_event_id', id);
+
+      if (delPayErr) {
+        console.error('[Admin Latber DELETE] Error deleting empty payment:', delPayErr);
+      }
+
+      return NextResponse.json({
+        success: true,
+        message: `Peserta "${target.nama_lengkap}" beserta transaksi terkait berhasil dihapus.`,
+        data: { deleted_payment: true, remaining_count: 0 },
+      });
+    }
+
+    const { data: payRow } = await supabase
+      .from('latber_payments')
+      .select('admin_fee, gateway_fee')
+      .eq('id', target.payment_id)
+      .eq('latber_event_id', id)
+      .maybeSingle();
+
+    const newAmount = remaining.reduce((sum, r) => sum + (Number(r.total_amount) || 0), 0);
+    const newTotal =
+      newAmount + (Number(payRow?.admin_fee) || 0) + (Number(payRow?.gateway_fee) || 0);
+
+    const { error: updPayErr } = await supabase
+      .from('latber_payments')
+      .update({
+        participant_count: remaining.length,
+        amount: newAmount,
+        total_payment: newTotal,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', target.payment_id)
+      .eq('latber_event_id', id);
+
+    if (updPayErr) {
+      console.error('[Admin Latber DELETE] Error recalculating payment:', updPayErr);
+    }
+
+    return NextResponse.json({
+      success: true,
+      message: `Peserta "${target.nama_lengkap}" berhasil dihapus & total order diperbarui (${remaining.length} peserta tersisa).`,
+      data: { deleted_payment: false, remaining_count: remaining.length },
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      { success: false, message: err.message || 'Gagal menghapus peserta.' },
       { status: 500 }
     );
   }
