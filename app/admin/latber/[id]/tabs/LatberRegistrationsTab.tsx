@@ -13,13 +13,11 @@ import {
   ExternalLink,
   Eye,
   RefreshCw,
-  Shirt,
   Trash2,
   X,
   XCircle,
 } from 'lucide-react';
 import {
-  LATBER_STANDARD_SIZES,
   formatRupiah,
   getLatberRuleLabel,
   normalizeWhatsapp,
@@ -32,7 +30,6 @@ import {
   regTypeBadge,
   statusBadge,
   type LatberDeleteTarget,
-  type LatberJerseySummary,
   type ShowToastFn,
 } from './types';
 
@@ -42,7 +39,6 @@ interface LatberRegistrationsTabProps {
   rules: LatberPricingRule[];
   payments: any[];
   registrations: any[];
-  jerseySummary: LatberJerseySummary;
   loadingRegs: boolean;
   generateBibOnPaid: boolean;
   setGenerateBibOnPaid: React.Dispatch<React.SetStateAction<boolean>>;
@@ -56,7 +52,6 @@ export default function LatberRegistrationsTab({
   rules,
   payments,
   registrations,
-  jerseySummary,
   loadingRegs,
   generateBibOnPaid,
   setGenerateBibOnPaid,
@@ -202,80 +197,8 @@ export default function LatberRegistrationsTab({
     });
   };
 
-  const sizeCols =
-    jerseySummary.sizes && jerseySummary.sizes.length > 0
-      ? jerseySummary.sizes
-      : [...LATBER_STANDARD_SIZES];
-
   return (
     <div className="space-y-5 text-xs">
-      {/* Rekap Matriks Produksi Jersey */}
-      <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-sans text-sm font-bold text-white flex items-center gap-2">
-            <Shirt className="w-4 h-4 text-cyan-400" />
-            <span>Rekap Produksi Jersey (Lunas / Gratis)</span>
-          </h3>
-          <span className="px-2.5 py-1 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono font-bold">
-            Total: {jerseySummary.total_paid} pcs
-          </span>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-center border-collapse">
-            <thead>
-              <tr className="bg-black/30 text-slate-400 text-[11px] uppercase">
-                <th className="py-2 px-3 text-left">Tipe Jersey</th>
-                {sizeCols.map((s) => (
-                  <th key={s} className="py-2 px-3 font-mono">{s}</th>
-                ))}
-                <th className="py-2 px-3 text-cyan-300">Subtotal</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 font-mono">
-              {jerseySummary.rows && jerseySummary.rows.length > 0
-                ? jerseySummary.rows.map((row) => {
-                    const sub = sizeCols.reduce((sum, s) => sum + (row.counts[s] || 0), 0);
-                    return (
-                      <tr key={row.key}>
-                        <td className="py-2 px-3 text-left font-sans font-semibold text-white whitespace-nowrap">
-                          {getLatberRuleLabel(rules, 'jersey_type', row.jersey_type)}
-                          {row.jersey_variant && (
-                            <span className="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-mono text-[10px]">
-                              {row.jersey_variant}
-                            </span>
-                          )}
-                        </td>
-                        {sizeCols.map((s) => (
-                          <td key={s} className="py-2 px-3 text-slate-300">
-                            {row.counts[s] || 0}
-                          </td>
-                        ))}
-                        <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
-                      </tr>
-                    );
-                  })
-                : ['short_sleeve', 'long_sleeve', 'singlet'].map((tKey) => {
-                    const rowObj = jerseySummary.matrix[tKey] || {};
-                    const sub = sizeCols.reduce((sum, s) => sum + (rowObj[s] || 0), 0);
-                    return (
-                      <tr key={tKey}>
-                        <td className="py-2 px-3 text-left font-sans font-semibold text-white">
-                          {getLatberRuleLabel(rules, 'jersey_type', tKey)}
-                        </td>
-                        {sizeCols.map((s) => (
-                          <td key={s} className="py-2 px-3 text-slate-300">
-                            {rowObj[s] || 0}
-                          </td>
-                        ))}
-                        <td className="py-2 px-3 font-bold text-cyan-300">{sub}</td>
-                      </tr>
-                    );
-                  })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
       {/* Filter Order */}
       <div className="flex flex-wrap items-center gap-2.5">
         <input

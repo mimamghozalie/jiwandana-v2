@@ -1,6 +1,6 @@
 import { normalizeBannerBgColor } from '@/lib/latberPricing';
 
-export type TabKey = 'info' | 'pricing' | 'registrations';
+export type TabKey = 'info' | 'pricing' | 'registrations' | 'jersey' | 'stats';
 
 export interface LatberJerseySummary {
   total_paid: number;

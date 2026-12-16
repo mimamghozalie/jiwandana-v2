@@ -6,17 +6,18 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
   CheckCircle2,
   DollarSign,
   ExternalLink,
   RefreshCw,
   Settings,
+  Shirt,
   Users,
 } from 'lucide-react';
 import {
   DEFAULT_LATBER_EXTRA_XL_FEE,
   LATBER_MAX_XL_SIZE,
-  LATBER_STANDARD_SIZES,
   normalizeAccentColor,
   normalizeBannerBgColor,
   normalizeBannerFit,
@@ -26,13 +27,15 @@ import {
 import LatberInfoTab from './tabs/LatberInfoTab';
 import LatberPricingTab from './tabs/LatberPricingTab';
 import LatberRegistrationsTab from './tabs/LatberRegistrationsTab';
-import type { LatberJerseySummary, TabKey } from './tabs/types';
+import LatberJerseyResultTab from './tabs/LatberJerseyResultTab';
+import LatberPaymentStatsTab from './tabs/LatberPaymentStatsTab';
+import type { TabKey } from './tabs/types';
 
 interface AdminLatberDetailClientProps {
   eventId: string;
 }
 
-const VALID_TABS: TabKey[] = ['info', 'pricing', 'registrations'];
+const VALID_TABS: TabKey[] = ['info', 'pricing', 'registrations', 'jersey', 'stats'];
 
 function ensureCustomSizeRule(loadedRules: LatberPricingRule[]): LatberPricingRule[] {
   const hasCustomRule = loadedRules.some(
@@ -70,12 +73,6 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
 
   const [payments, setPayments] = useState<any[]>([]);
   const [registrations, setRegistrations] = useState<any[]>([]);
-  const [jerseySummary, setJerseySummary] = useState<LatberJerseySummary>({
-    total_paid: 0,
-    sizes: [...LATBER_STANDARD_SIZES],
-    matrix: {},
-    rows: [],
-  });
   const [loadingRegs, setLoadingRegs] = useState(false);
   const [generateBibOnPaid, setGenerateBibOnPaid] = useState(true);
 
@@ -108,7 +105,6 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       if (!res.ok || !json.success) throw new Error(json.message);
       setPayments(json.data.payments || []);
       setRegistrations(json.data.registrations || []);
-      setJerseySummary(json.data.jersey_summary || { total_paid: 0, matrix: {} });
     } catch (err: any) {
       showToast('error', err.message || 'Gagal memuat data pendaftar.');
     } finally {
@@ -125,7 +121,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', tab);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    if (tab === 'registrations') {
+    if (tab === 'registrations' || tab === 'jersey' || tab === 'stats') {
       fetchRegistrations();
     }
   };
@@ -279,6 +275,26 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
           <Users className="w-4 h-4" />
           <span>Pendaftar &amp; Bukti ({registrations.length})</span>
         </button>
+        <button
+          type="button"
+          onClick={() => handleSelectTab('jersey')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'jersey' ? 'bg-sky-500 text-slate-950' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <Shirt className="w-4 h-4" />
+          <span>Jersey Result</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectTab('stats')}
+          className={`px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer transition-all ${
+            activeTab === 'stats' ? 'bg-violet-500 text-white' : 'text-slate-400 hover:text-white'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>Payment Stats</span>
+        </button>
       </div>
 
       {/* Konten Tab */}
@@ -309,12 +325,33 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
           rules={rules}
           payments={payments}
           registrations={registrations}
-          jerseySummary={jerseySummary}
           loadingRegs={loadingRegs}
           generateBibOnPaid={generateBibOnPaid}
           setGenerateBibOnPaid={setGenerateBibOnPaid}
           onRefresh={fetchRegistrations}
           showToast={showToast}
+        />
+      )}
+
+      {activeTab === 'jersey' && (
+        <LatberJerseyResultTab
+          event={event}
+          rules={rules}
+          registrations={registrations}
+          loadingRegs={loadingRegs}
+          onRefresh={fetchRegistrations}
+          showToast={showToast}
+        />
+      )}
+
+      {activeTab === 'stats' && (
+        <LatberPaymentStatsTab
+          event={event}
+          rules={rules}
+          payments={payments}
+          registrations={registrations}
+          loadingRegs={loadingRegs}
+          onRefresh={fetchRegistrations}
         />
       )}
     </div>
