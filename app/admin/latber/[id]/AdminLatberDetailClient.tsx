@@ -313,6 +313,21 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
     return new Date(d.getTime() - offset).toISOString().slice(0, 16);
   };
 
+  const formatDateTimeWib = (iso: string | null | undefined) => {
+    if (!iso) return '-';
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return '-';
+    return `${d.toLocaleString('id-ID', {
+      timeZone: 'Asia/Jakarta',
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    })} WIB`;
+  };
+
   const toColorInputValue = (raw: string | null | undefined) => {
     const normalized = normalizeBannerBgColor(raw);
     if (normalized.length === 4) {
@@ -1470,6 +1485,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                         <div className="text-[11px] text-slate-400 font-mono flex flex-wrap gap-x-4">
                           <span>Total: <strong className="text-white">{formatRupiah(p.total_payment)}</strong></span>
                           <span>Admin: {formatRupiah(p.admin_fee)}</span>
+                          <span>Daftar: {formatDateTimeWib(p.created_at)}</span>
                           {p.rejection_reason && (
                             <span className="text-rose-300">Alasan tolak: {p.rejection_reason}</span>
                           )}
@@ -1542,6 +1558,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                               <th className="py-1.5 pr-3">WhatsApp</th>
                               <th className="py-1.5 pr-3">iTRA / UTMB</th>
                               <th className="py-1.5 pr-3">Alamat</th>
+                              <th className="py-1.5 pr-3 whitespace-nowrap">Waktu Daftar</th>
                               <th className="py-1.5 text-right">Subtotal</th>
                             </tr>
                           </thead>
@@ -1596,6 +1613,9 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                                   )}
                                 </td>
                                 <td className="py-2 pr-3 text-slate-400 max-w-[220px] truncate">{m.alamat}</td>
+                                <td className="py-2 pr-3 font-mono text-[10px] text-slate-300 whitespace-nowrap">
+                                  {formatDateTimeWib(m.created_at)}
+                                </td>
                                 <td className="py-2 text-right font-mono text-[#e9c176]">
                                   {formatRupiah(m.total_amount)}
                                 </td>
