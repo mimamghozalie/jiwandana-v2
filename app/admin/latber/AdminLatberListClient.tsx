@@ -32,6 +32,7 @@ import {
   type LatberBannerFit,
   type LatberPaymentMode,
 } from '@/lib/latberPricing';
+import MediaFieldInput from '@/components/admin/media/MediaFieldInput';
 
 interface AdminLatberItem {
   id: string;
@@ -43,6 +44,8 @@ interface AdminLatberItem {
   banner_bg_color?: string | null;
   banner_fit?: LatberBannerFit | null;
   detail_bg_url?: string | null;
+  sponsor_left_url?: string | null;
+  sponsor_right_url?: string | null;
   accent_color?: string | null;
   owner_event?: string | null;
   payment_mode: LatberPaymentMode;
@@ -82,6 +85,8 @@ export default function AdminLatberListClient() {
   const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
   const [formBannerFit, setFormBannerFit] = useState<LatberBannerFit>('contain');
   const [formDetailBgUrl, setFormDetailBgUrl] = useState('');
+  const [formSponsorLeftUrl, setFormSponsorLeftUrl] = useState('');
+  const [formSponsorRightUrl, setFormSponsorRightUrl] = useState('');
   const [formAccentColor, setFormAccentColor] = useState(DEFAULT_LATBER_ACCENT_COLOR);
 
   const toColorInputValue = (raw: string) => {
@@ -155,6 +160,8 @@ export default function AdminLatberListClient() {
           banner_bg_color: normalizeBannerBgColor(formBannerBgColor),
           banner_fit: normalizeBannerFit(formBannerFit),
           detail_bg_url: formDetailBgUrl.trim() || null,
+          sponsor_left_url: formSponsorLeftUrl.trim() || null,
+          sponsor_right_url: formSponsorRightUrl.trim() || null,
           accent_color: normalizeAccentColor(formAccentColor),
           is_active: true,
           is_registration_open: true,
@@ -176,6 +183,8 @@ export default function AdminLatberListClient() {
       setFormBannerBgColor(DEFAULT_LATBER_BANNER_BG);
       setFormBannerFit('contain');
       setFormDetailBgUrl('');
+      setFormSponsorLeftUrl('');
+      setFormSponsorRightUrl('');
       setFormAccentColor(DEFAULT_LATBER_ACCENT_COLOR);
       setFormOwnerEvent('');
       fetchEvents();
@@ -547,23 +556,34 @@ export default function AdminLatberListClient() {
               </div>
 
               <div className="space-y-3 pt-2 border-t border-white/10">
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-300">URL Banner / Logo Event (opsional)</label>
-                  <input
-                    value={formBannerUrl}
-                    onChange={(e) => setFormBannerUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
-                  />
-                </div>
+                <MediaFieldInput
+                  label="URL Banner / Logo Event (opsional)"
+                  value={formBannerUrl}
+                  onChange={setFormBannerUrl}
+                  placeholder="https://... atau pilih dari Media Library"
+                />
 
-                <div className="space-y-1">
-                  <label className="font-bold text-slate-300">URL Background Halaman Detail (opsional)</label>
-                  <input
-                    value={formDetailBgUrl}
-                    onChange={(e) => setFormDetailBgUrl(e.target.value)}
-                    placeholder="https://... (terpisah dari banner)"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                <MediaFieldInput
+                  label="URL Background Halaman Detail (opsional)"
+                  value={formDetailBgUrl}
+                  onChange={setFormDetailBgUrl}
+                  placeholder="https://... (terpisah dari banner)"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <MediaFieldInput
+                    label="Sponsor Kiri Atas (PNG)"
+                    value={formSponsorLeftUrl}
+                    onChange={setFormSponsorLeftUrl}
+                    placeholder="Opsional"
+                    modalTitle="Pilih Sponsor Kiri Atas"
+                  />
+                  <MediaFieldInput
+                    label="Sponsor Kanan Atas (PNG)"
+                    value={formSponsorRightUrl}
+                    onChange={setFormSponsorRightUrl}
+                    placeholder="Opsional"
+                    modalTitle="Pilih Sponsor Kanan Atas"
                   />
                 </div>
 

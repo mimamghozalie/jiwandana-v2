@@ -566,10 +566,50 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
         {/* Event Header / Logo — selalu frameless & rata tengah */}
         <div
-          className={`text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5 ${
+          className={`relative text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5 ${
             hasDetailBg ? 'text-white' : 'text-slate-900'
           }`}
         >
+          {/* Banner Sponsor PNG Pojok Kiri Atas & Kanan Atas (di dalam section banner) */}
+          {(event.sponsor_left_url?.trim() || event.sponsor_right_url?.trim()) && (
+            <>
+              <div className="flex sm:hidden items-center justify-between gap-4">
+                <div className="flex-1 flex justify-start min-w-0">
+                  {event.sponsor_left_url?.trim() && (
+                    <img
+                      src={event.sponsor_left_url.trim()}
+                      alt="Sponsor"
+                      className="max-h-10 max-w-[125px] w-auto object-contain drop-shadow-md"
+                    />
+                  )}
+                </div>
+                <div className="flex-1 flex justify-end min-w-0">
+                  {event.sponsor_right_url?.trim() && (
+                    <img
+                      src={event.sponsor_right_url.trim()}
+                      alt="Sponsor"
+                      className="max-h-10 max-w-[125px] w-auto object-contain drop-shadow-md"
+                    />
+                  )}
+                </div>
+              </div>
+              {event.sponsor_left_url?.trim() && (
+                <img
+                  src={event.sponsor_left_url.trim()}
+                  alt="Sponsor"
+                  className="hidden sm:block sm:absolute sm:top-4 sm:left-4 md:left-6 max-h-14 md:max-h-16 max-w-[150px] md:max-w-[180px] w-auto object-contain drop-shadow-md pointer-events-none"
+                />
+              )}
+              {event.sponsor_right_url?.trim() && (
+                <img
+                  src={event.sponsor_right_url.trim()}
+                  alt="Sponsor"
+                  className="hidden sm:block sm:absolute sm:top-4 sm:right-4 md:right-6 max-h-14 md:max-h-16 max-w-[150px] md:max-w-[180px] w-auto object-contain drop-shadow-md pointer-events-none"
+                />
+              )}
+            </>
+          )}
+
           {event.banner_url && (
             <div className="flex items-center justify-center">
               <img

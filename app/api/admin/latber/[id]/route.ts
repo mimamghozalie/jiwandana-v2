@@ -75,6 +75,8 @@ export async function PATCH(
       if (e.banner_bg_color !== undefined) updatePayload.banner_bg_color = normalizeBannerBgColor(e.banner_bg_color);
       if (e.banner_fit !== undefined) updatePayload.banner_fit = normalizeBannerFit(e.banner_fit);
       if (e.detail_bg_url !== undefined) updatePayload.detail_bg_url = e.detail_bg_url ? String(e.detail_bg_url).trim() : null;
+      if (e.sponsor_left_url !== undefined) updatePayload.sponsor_left_url = e.sponsor_left_url ? String(e.sponsor_left_url).trim() : null;
+      if (e.sponsor_right_url !== undefined) updatePayload.sponsor_right_url = e.sponsor_right_url ? String(e.sponsor_right_url).trim() : null;
       if (e.accent_color !== undefined) updatePayload.accent_color = normalizeAccentColor(e.accent_color);
       if (e.size_chart_url !== undefined) updatePayload.size_chart_url = e.size_chart_url ? String(e.size_chart_url).trim() : null;
       if (e.quota_latber !== undefined) {

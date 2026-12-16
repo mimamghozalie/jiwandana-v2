@@ -44,6 +44,7 @@ import {
   normalizeBannerFit,
   normalizeWhatsapp,
 } from '@/lib/latberPricing';
+import MediaFieldInput from '@/components/admin/media/MediaFieldInput';
 
 interface AdminLatberDetailClientProps {
   eventId: string;
@@ -563,28 +564,53 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               />
             </div>
             <div className="space-y-1">
-              <label className="font-bold text-slate-300">URL Banner Event (opsional)</label>
-              <input
+              <MediaFieldInput
+                label="URL Banner / Logo Event (opsional)"
                 value={event.banner_url || ''}
-                onChange={(e) => setEvent({ ...event, banner_url: e.target.value })}
-                placeholder="https://..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                onChange={(url) => setEvent({ ...event, banner_url: url })}
+                placeholder="https://... atau pilih dari Media Library"
               />
             </div>
-            <div className="space-y-1">
-              <label className="font-bold text-slate-300">URL Size Chart / QRIS Statis (opsional)</label>
-              <div className="grid grid-cols-2 gap-2">
-                <input
-                  value={event.size_chart_url || ''}
-                  onChange={(e) => setEvent({ ...event, size_chart_url: e.target.value })}
-                  placeholder="URL Size Chart"
-                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+            <div className="space-y-3">
+              <MediaFieldInput
+                label="URL Size Chart (opsional)"
+                value={event.size_chart_url || ''}
+                onChange={(url) => setEvent({ ...event, size_chart_url: url })}
+                placeholder="URL Size Chart"
+              />
+              <MediaFieldInput
+                label="URL QRIS Statis (opsional)"
+                value={event.manual_qris_url || ''}
+                onChange={(url) => setEvent({ ...event, manual_qris_url: url })}
+                placeholder="URL QRIS Statis"
+              />
+            </div>
+            <div className="md:col-span-2 rounded-2xl bg-black/30 border border-white/10 p-4 space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h4 className="font-sans text-xs font-bold text-white">
+                    Banner Sponsor PNG Pojok Atas (Halaman Detail)
+                  </h4>
+                  <p className="text-[11px] text-slate-400">
+                    Opsional. Ditampilkan tanpa kotak background di pojok kiri atas &amp; kanan atas halaman{' '}
+                    <span className="font-mono text-slate-300">/latber/{event.slug}</span>.
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <MediaFieldInput
+                  label="Sponsor Pojok Kiri Atas (PNG)"
+                  value={event.sponsor_left_url || ''}
+                  onChange={(url) => setEvent({ ...event, sponsor_left_url: url })}
+                  placeholder="Pilih / upload logo sponsor kiri"
+                  modalTitle="Pilih Banner Sponsor Kiri Atas"
                 />
-                <input
-                  value={event.manual_qris_url || ''}
-                  onChange={(e) => setEvent({ ...event, manual_qris_url: e.target.value })}
-                  placeholder="URL QRIS Statis"
-                  className="w-full px-3 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none"
+                <MediaFieldInput
+                  label="Sponsor Pojok Kanan Atas (PNG)"
+                  value={event.sponsor_right_url || ''}
+                  onChange={(url) => setEvent({ ...event, sponsor_right_url: url })}
+                  placeholder="Pilih / upload logo sponsor kanan"
+                  modalTitle="Pilih Banner Sponsor Kanan Atas"
                 />
               </div>
             </div>
@@ -692,21 +718,14 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
             </div>
 
             <div className="md:col-span-2 rounded-2xl bg-black/30 border border-white/10 p-4 space-y-3">
-              <div className="space-y-1">
-                <label className="font-bold text-slate-300 block">
-                  URL Background Halaman Detail Event (opsional)
-                </label>
-                <input
-                  value={event.detail_bg_url || ''}
-                  onChange={(e) => setEvent({ ...event, detail_bg_url: e.target.value })}
-                  placeholder="https://... (contoh: /assets/latber-hero-bg.webp)"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-[#e9c176]"
-                />
-                <p className="text-[11px] text-slate-400">
-                  Terpisah dari <strong>URL Banner Event</strong>. Gambar ini mengisi penuh background halaman{' '}
-                  <span className="font-mono text-slate-300">/latber/{event.slug}</span> dengan overlay gelap agar form tetap mudah dibaca.
-                </p>
-              </div>
+              <MediaFieldInput
+                label="URL Background Halaman Detail Event (opsional)"
+                value={event.detail_bg_url || ''}
+                onChange={(url) => setEvent({ ...event, detail_bg_url: url })}
+                placeholder="https://... (contoh: /assets/latber-hero-bg.webp)"
+                hint={`Terpisah dari URL Banner Event. Gambar ini mengisi penuh background halaman /latber/${event.slug} dengan overlay gelap agar konten tetap mudah dibaca.`}
+                modalTitle="Pilih Background Halaman Detail"
+              />
 
               {event.detail_bg_url?.trim() && (
                 <div className="space-y-1.5">

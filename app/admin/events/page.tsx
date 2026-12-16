@@ -21,6 +21,7 @@ import {
   Link as LinkIcon,
   FileText,
 } from 'lucide-react';
+import MediaFieldInput from '@/components/admin/media/MediaFieldInput';
 
 export default function AdminEventsPage() {
   const [events, setEvents] = useState<EventItem[]>([]);
@@ -745,16 +746,13 @@ export default function AdminEventsPage() {
                     className="w-full bg-[#0a1424] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-[#e9c176]"
                   />
                 </div>
-                <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">URL Poster Flyer</label>
-                  <input
-                    type="text"
-                    value={newEvent.poster_url}
-                    onChange={(e) => setNewEvent({ ...newEvent, poster_url: e.target.value })}
-                    placeholder="/assets/jiwandana_trailrun_1.jpeg"
-                    className="w-full bg-[#0a1424] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-[#e9c176]"
-                  />
-                </div>
+                <MediaFieldInput
+                  label="URL Poster Flyer"
+                  value={newEvent.poster_url}
+                  onChange={(url) => setNewEvent({ ...newEvent, poster_url: url })}
+                  placeholder="/assets/jiwandana_trailrun_1.jpeg"
+                  modalTitle="Pilih Poster Flyer Event"
+                />
               </div>
 
               {/* Dokumen Pendukung (Juknis, Buku Pedoman, Peraturan) */}
@@ -951,15 +949,13 @@ export default function AdminEventsPage() {
                     className="w-full bg-[#0a1424] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-[#e9c176]"
                   />
                 </div>
-                <div>
-                  <label className="block text-slate-300 mb-1 font-semibold">URL Poster Flyer</label>
-                  <input
-                    type="text"
-                    value={editingEvent.poster_url || ''}
-                    onChange={(e) => setEditingEvent({ ...editingEvent, poster_url: e.target.value })}
-                    className="w-full bg-[#0a1424] border border-white/10 rounded-xl p-3 text-white outline-none focus:border-[#e9c176]"
-                  />
-                </div>
+                <MediaFieldInput
+                  label="URL Poster Flyer"
+                  value={editingEvent.poster_url || ''}
+                  onChange={(url) => setEditingEvent({ ...editingEvent, poster_url: url })}
+                  placeholder="https://... atau pilih dari Media Library"
+                  modalTitle="Pilih Poster Flyer Event"
+                />
               </div>
 
               {/* Dokumen Pendukung (Juknis, Buku Pedoman, Peraturan) */}
