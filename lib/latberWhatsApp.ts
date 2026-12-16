@@ -175,7 +175,7 @@ export function buildLatberPaidWaMessage({
   pushOptionalBlocks(blocks, true);
   blocks.push(
     noBib
-      ? `Mohon simpan pesan ini dan tunjukkan *No. BIB (${noBib})* saat pengambilan RPC / registrasi ulang di lokasi.\nSampai jumpa di lintasan! ⛰️🏃`
+      ? `Mohon simpan pesan ini dan tunjukkan *No. BIB (${noBib})* saat registrasi ulang di lokasi.\nSampai jumpa di lintasan! ⛰️🏃`
       : 'Mohon simpan pesan ini untuk keperluan registrasi ulang di lokasi.\nSampai jumpa di lintasan! ⛰️🏃'
   );
   blocks.push(`Salam,\n*Panitia ${eventTitle}*`);
