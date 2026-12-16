@@ -291,7 +291,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       if (!jerseyType) {
         errs.jersey_type = 'Pilih tipe jersey terlebih dahulu.';
       } else if (activeTypeVariants.length > 0 && !selectedVariantObj) {
-        errs.jersey_variant = `Pilih varian jersey untuk ${activeTypeRule?.label || jerseyType} terlebih dahulu (klik "Lihat Jersey").`;
+        errs.jersey_variant = `Pilih warna jersey untuk ${activeTypeRule?.label || jerseyType} terlebih dahulu (klik "Pilih Warna Jersey").`;
       }
       if (!ukuranJersey) {
         errs.ukuran_jersey = 'Pilih ukuran jersey terlebih dahulu.';
@@ -1137,7 +1137,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                     <span>
                                       {selected && selectedVariantObj
                                         ? `Ganti (${selectedVariantObj.label})`
-                                        : `Lihat Jersey (${variants.length})`}
+                                        : `Pilih Warna Jersey (${variants.length})`}
                                     </span>
                                   </button>
                                 )}

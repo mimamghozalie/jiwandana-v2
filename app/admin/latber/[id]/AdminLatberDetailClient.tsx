@@ -952,7 +952,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               <div>
                 <h3 className="font-sans text-sm font-bold text-white">2. Penyesuaian Biaya &amp; Varian Gambar Tipe Jersey</h3>
                 <p className="text-[11px] text-slate-400 mt-0.5">
-                  Tambahkan 2 atau lebih varian gambar (mis. <strong className="text-slate-200">GREEN</strong>, <strong className="text-slate-200">BLUE</strong>). Jika suatu jenis punya varian, peserta <strong>wajib</strong> memilih salah satu lewat tombol <em>Lihat Jersey</em>. Harga tetap mengikuti baris Tipe Jersey.
+                  Tambahkan 2 atau lebih varian gambar (mis. <strong className="text-slate-200">GREEN</strong>, <strong className="text-slate-200">BLUE</strong>). Jika suatu jenis punya varian, peserta <strong>wajib</strong> memilih salah satu lewat tombol <em>Pilih Warna Jersey</em>. Harga tetap mengikuti baris Tipe Jersey.
                 </p>
               </div>
               <div className="space-y-3">
