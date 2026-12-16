@@ -42,6 +42,7 @@ export interface LatberEventRecord {
   owner_event?: string | null;
   is_active: boolean;
   is_registration_open: boolean;
+  auto_generate_bib?: boolean;
   created_at?: string;
   updated_at?: string;
 }

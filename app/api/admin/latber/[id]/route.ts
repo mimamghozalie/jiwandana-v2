@@ -106,6 +106,7 @@ export async function PATCH(
       }
       if (e.is_active !== undefined) updatePayload.is_active = Boolean(e.is_active);
       if (e.is_registration_open !== undefined) updatePayload.is_registration_open = Boolean(e.is_registration_open);
+      if (e.auto_generate_bib !== undefined) updatePayload.auto_generate_bib = Boolean(e.auto_generate_bib);
 
       const { error: evErr } = await supabase.from('latber_events').update(updatePayload).eq('id', id);
       if (evErr) {

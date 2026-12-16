@@ -54,6 +54,7 @@ interface AdminLatberItem {
   admin_fee: number;
   is_active: boolean;
   is_registration_open: boolean;
+  auto_generate_bib?: boolean;
   stats: {
     total_registrations: number;
     paid_registrations: number;
@@ -92,6 +93,7 @@ export default function AdminLatberListClient() {
   const [formSizeChartMaleUrl, setFormSizeChartMaleUrl] = useState('');
   const [formSizeChartFemaleUrl, setFormSizeChartFemaleUrl] = useState('');
   const [formAccentColor, setFormAccentColor] = useState(DEFAULT_LATBER_ACCENT_COLOR);
+  const [formAutoGenerateBib, setFormAutoGenerateBib] = useState(true);
 
   const toColorInputValue = (raw: string) => {
     const normalized = normalizeBannerBgColor(raw);
@@ -171,6 +173,7 @@ export default function AdminLatberListClient() {
           accent_color: normalizeAccentColor(formAccentColor),
           is_active: true,
           is_registration_open: true,
+          auto_generate_bib: formAutoGenerateBib,
         }),
       });
       const json = await res.json();
@@ -194,6 +197,7 @@ export default function AdminLatberListClient() {
       setFormSizeChartMaleUrl('');
       setFormSizeChartFemaleUrl('');
       setFormAccentColor(DEFAULT_LATBER_ACCENT_COLOR);
+      setFormAutoGenerateBib(true);
       setFormOwnerEvent('');
       fetchEvents();
     } catch (err: any) {
@@ -712,6 +716,23 @@ export default function AdminLatberListClient() {
                   </div>
                 </div>
               </div>
+
+              <label className="flex items-start gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={formAutoGenerateBib}
+                  onChange={(e) => setFormAutoGenerateBib(e.target.checked)}
+                  className="w-4 h-4 mt-0.5 accent-emerald-500 shrink-0"
+                />
+                <div className="space-y-0.5">
+                  <span className="font-bold text-white block">
+                    Auto-Generate No. BIB saat Lunas (M-00001 / F-00001)
+                  </span>
+                  <span className="text-[10px] text-emerald-200/80 block">
+                    Otomatis berurutan per gender &amp; unik per event untuk paket Latber / Latber + Jersey (Jersey Only dilewati).
+                  </span>
+                </div>
+              </label>
 
               <div className="pt-2 flex justify-end gap-2">
                 <button

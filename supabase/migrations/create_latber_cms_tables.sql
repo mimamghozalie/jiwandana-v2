@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS public.latber_events (
   owner_event VARCHAR(50),
   is_active BOOLEAN NOT NULL DEFAULT true,
   is_registration_open BOOLEAN NOT NULL DEFAULT true,
+  auto_generate_bib BOOLEAN NOT NULL DEFAULT true,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -95,6 +96,7 @@ CREATE TABLE IF NOT EXISTS public.latber_registrations (
   order_id VARCHAR(80) NOT NULL,
   nama_lengkap VARCHAR(200) NOT NULL,
   nama_bib VARCHAR(50),
+  no_bib VARCHAR(20),
   jenis_kelamin VARCHAR(20) NOT NULL
     CHECK (jenis_kelamin IN ('Laki-laki', 'Perempuan')),
   alamat TEXT NOT NULL,
@@ -127,6 +129,9 @@ CREATE INDEX IF NOT EXISTS idx_latber_payments_status ON public.latber_payments(
 CREATE INDEX IF NOT EXISTS idx_latber_registrations_event ON public.latber_registrations(latber_event_id);
 CREATE INDEX IF NOT EXISTS idx_latber_registrations_order ON public.latber_registrations(order_id);
 CREATE INDEX IF NOT EXISTS idx_latber_registrations_payment ON public.latber_registrations(payment_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_latber_registrations_event_no_bib_unique
+  ON public.latber_registrations (latber_event_id, no_bib)
+  WHERE no_bib IS NOT NULL;
 
 -- Aktifkan RLS (akses publik hanya membaca event aktif & pricing rules; semua write melalui service-role API)
 ALTER TABLE public.latber_events ENABLE ROW LEVEL SECURITY;

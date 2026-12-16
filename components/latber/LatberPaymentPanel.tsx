@@ -338,6 +338,9 @@ export default function LatberPaymentPanel({
             <table className="w-full text-left border-collapse text-xs">
               <thead>
                 <tr className="bg-slate-50 border-b border-black/10 text-[11px] text-slate-500">
+                  {isPaidOrFree && participants.some((p) => p.no_bib) && (
+                    <th className="py-2.5 px-3">No. BIB</th>
+                  )}
                   <th className="py-2.5 px-3">Nama</th>
                   <th className="py-2.5 px-3">Paket</th>
                   <th className="py-2.5 px-3">Jersey</th>
@@ -347,6 +350,17 @@ export default function LatberPaymentPanel({
               <tbody className="divide-y divide-black/5">
                 {participants.map((p) => (
                   <tr key={p.id}>
+                    {isPaidOrFree && participants.some((x) => x.no_bib) && (
+                      <td className="py-2.5 px-3 font-mono font-black text-emerald-700 whitespace-nowrap">
+                        {p.no_bib ? (
+                          <span className="px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200">
+                            {p.no_bib}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 font-normal">-</span>
+                        )}
+                      </td>
+                    )}
                     <td className="py-2.5 px-3 font-semibold text-slate-900">{p.nama_lengkap}</td>
                     <td className="py-2.5 px-3 text-slate-600">{p.registrasi_type}</td>
                     <td className="py-2.5 px-3 text-slate-600">

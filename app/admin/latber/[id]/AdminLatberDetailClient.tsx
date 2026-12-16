@@ -89,6 +89,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
   const [modeFilter, setModeFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [expandedPaymentIds, setExpandedPaymentIds] = useState<Set<string>>(new Set());
+  const [generateBibOnPaid, setGenerateBibOnPaid] = useState(true);
 
   // Kalkulator simulasi harga di tab pricing
   const [simMode, setSimMode] = useState<'individu' | 'bulk'>('individu');
@@ -110,6 +111,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
       setEvent(json.data.event);
+      setGenerateBibOnPaid(json.data.event?.auto_generate_bib !== false);
       const loadedRules: LatberPricingRule[] = json.data.rules || [];
       const hasCustomRule = loadedRules.some((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
       setRules(
@@ -173,6 +175,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
       setEvent(json.data.event);
+      setGenerateBibOnPaid(json.data.event?.auto_generate_bib !== false);
       showToast('success', 'Informasi event berhasil disimpan.');
     } catch (err: any) {
       showToast('error', err.message || 'Gagal menyimpan info event.');
@@ -193,6 +196,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
       setEvent(json.data.event);
+      setGenerateBibOnPaid(json.data.event?.auto_generate_bib !== false);
       const loadedRules: LatberPricingRule[] = json.data.rules || [];
       const hasCustomRule = loadedRules.some((r) => r.rule_type === 'jersey_size' && r.item_key === 'CUSTOM');
       setRules(
@@ -238,11 +242,16 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
       const res = await fetch(`/api/admin/latber/${eventId}/registrations`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ payment_id: paymentId, status, rejection_reason: rejectionReason }),
+        body: JSON.stringify({
+          payment_id: paymentId,
+          status,
+          rejection_reason: rejectionReason,
+          generate_bib: status === 'paid' ? generateBibOnPaid : undefined,
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) throw new Error(json.message);
-      showToast('success', json.message);
+      showToast(json.data?.bib_warning ? 'error' : 'success', json.message);
       fetchRegistrations();
     } catch (err: any) {
       showToast('error', err.message || 'Gagal memperbarui status.');
@@ -280,7 +289,8 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
         members.some(
           (m) =>
             String(m.nama_lengkap || '').toLowerCase().includes(q) ||
-            String(m.no_whatsapp || '').toLowerCase().includes(q)
+            String(m.no_whatsapp || '').toLowerCase().includes(q) ||
+            String(m.no_bib || '').toLowerCase().includes(q)
         )
       );
     });
@@ -884,6 +894,17 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               />
               <span className="font-semibold text-white">Pendaftaran Dibuka</span>
             </label>
+            <label className="flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={event.auto_generate_bib !== false}
+                onChange={(e) => setEvent({ ...event, auto_generate_bib: e.target.checked })}
+                className="w-4 h-4 accent-emerald-500"
+              />
+              <span className="font-semibold text-white">
+                Auto-Generate No. BIB saat Lunas (<span className="font-mono text-emerald-300">M-00001 / F-00001</span>)
+              </span>
+            </label>
           </div>
 
           <div className="flex justify-end">
@@ -1364,7 +1385,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
             <input
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari Order ID, Nama, Komunitas, atau WA..."
+              placeholder="Cari Order ID, No. BIB, Nama, Komunitas, atau WA..."
               className="flex-1 min-w-[220px] px-3.5 py-2 rounded-xl bg-black/40 border border-white/15 text-white outline-none focus:border-emerald-400"
             />
             <select
@@ -1397,6 +1418,19 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               <RefreshCw className={`w-4 h-4 ${loadingRegs ? 'animate-spin' : ''}`} />
             </button>
           </div>
+
+          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 text-emerald-200 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={generateBibOnPaid}
+              onChange={(e) => setGenerateBibOnPaid(e.target.checked)}
+              className="w-3.5 h-3.5 accent-emerald-500"
+            />
+            <span>
+              Auto-generate No. BIB (<strong className="font-mono text-white">M-00001 / F-00001</strong>) saat klik{' '}
+              <strong>Tandai Lunas</strong> (khusus paket Latber &amp; Latber + Jersey)
+            </span>
+          </label>
 
           {/* Daftar Transaksi / Batch */}
           <div className="space-y-3">
@@ -1500,6 +1534,7 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                         <table className="w-full text-left border-collapse text-[11px]">
                           <thead>
                             <tr className="text-slate-400 border-b border-white/10">
+                              <th className="py-1.5 pr-3">No. BIB</th>
                               <th className="py-1.5 pr-3">Nama</th>
                               <th className="py-1.5 pr-3">Gender</th>
                               <th className="py-1.5 pr-3">Registrasi</th>
@@ -1513,11 +1548,20 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                           <tbody className="divide-y divide-white/5">
                             {members.map((m) => (
                               <tr key={m.id}>
+                                <td className="py-2 pr-3 font-mono whitespace-nowrap">
+                                  {m.no_bib ? (
+                                    <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-emerald-300 font-bold">
+                                      {m.no_bib}
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-500">-</span>
+                                  )}
+                                </td>
                                 <td className="py-2 pr-3 font-semibold text-white">
                                   <div>{m.nama_lengkap}</div>
                                   {m.nama_bib && (
                                     <div className="text-[10px] font-mono text-[#e9c176]">
-                                      BIB: {m.nama_bib}
+                                      Nama BIB: {m.nama_bib}
                                     </div>
                                   )}
                                 </td>

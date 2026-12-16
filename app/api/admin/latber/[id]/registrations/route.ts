@@ -127,7 +127,7 @@ export async function PATCH(
   try {
     const { id } = await context.params;
     const body = await request.json();
-    const { payment_id, status, rejection_reason } = body;
+    const { payment_id, status, rejection_reason, generate_bib } = body;
 
     if (!payment_id) {
       return NextResponse.json({ success: false, message: 'payment_id wajib diisi.' }, { status: 400 });
@@ -167,14 +167,67 @@ export async function PATCH(
       return NextResponse.json({ success: false, message: regErr.message }, { status: 500 });
     }
 
+    let assignedBibs: Array<{ id: string; nama_lengkap: string; jenis_kelamin: string; no_bib: string }> = [];
+    let bibWarning: string | null = null;
+
+    if (status === 'paid') {
+      let shouldGenerateBib = true;
+      if (typeof generate_bib === 'boolean') {
+        shouldGenerateBib = generate_bib;
+      } else {
+        const { data: evRow } = await supabase
+          .from('latber_events')
+          .select('auto_generate_bib')
+          .eq('id', id)
+          .maybeSingle();
+        shouldGenerateBib = evRow?.auto_generate_bib !== false;
+      }
+
+      if (shouldGenerateBib) {
+        const { data: bibRows, error: bibErr } = await supabase.rpc('assign_latber_bibs_for_payment', {
+          p_event_id: id,
+          p_payment_id: payment_id,
+        });
+        if (bibErr) {
+          console.error('[Admin Latber PATCH] Error generating BIBs:', bibErr);
+          bibWarning =
+            bibErr.message ||
+            'Gagal generate No. BIB (pastikan migrasi SQL add_auto_bib_to_latber.sql sudah dijalankan).';
+        } else if (Array.isArray(bibRows)) {
+          assignedBibs = bibRows;
+        }
+      }
+    }
+
+    let message =
+      status === 'rejected'
+        ? 'Bukti transfer ditolak. Peserta dapat mengunggah ulang.'
+        : 'Status pembayaran berhasil diperbarui.';
+
+    if (status === 'paid') {
+      if (bibWarning) {
+        message = `Pembayaran ditandai lunas, tetapi auto-generate No. BIB gagal: ${bibWarning}`;
+      } else if (assignedBibs.length === 1) {
+        message = `Pembayaran ditandai lunas & No. BIB ${assignedBibs[0].no_bib} berhasil dibuat.`;
+      } else if (assignedBibs.length > 1) {
+        const preview = assignedBibs
+          .slice(0, 5)
+          .map((b) => b.no_bib)
+          .join(', ');
+        const more = assignedBibs.length > 5 ? `, +${assignedBibs.length - 5} lainnya` : '';
+        message = `Pembayaran ditandai lunas & ${assignedBibs.length} No. BIB berhasil dibuat (${preview}${more}).`;
+      } else {
+        message = 'Pembayaran berhasil ditandai lunas untuk seluruh peserta pada order ini.';
+      }
+    }
+
     return NextResponse.json({
       success: true,
-      message:
-        status === 'paid'
-          ? 'Pembayaran berhasil ditandai lunas untuk seluruh peserta pada order ini.'
-          : status === 'rejected'
-          ? 'Bukti transfer ditolak. Peserta dapat mengunggah ulang.'
-          : 'Status pembayaran berhasil diperbarui.',
+      message,
+      data: {
+        assigned_bibs: assignedBibs,
+        bib_warning: bibWarning,
+      },
     });
   } catch (err: any) {
     return NextResponse.json(

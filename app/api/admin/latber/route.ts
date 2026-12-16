@@ -131,6 +131,7 @@ export async function POST(request: NextRequest) {
           owner_event: src.owner_event || null,
           is_active: false,
           is_registration_open: false,
+          auto_generate_bib: src.auto_generate_bib !== false,
         })
         .select('*')
         .single();
@@ -212,6 +213,7 @@ export async function POST(request: NextRequest) {
         owner_event: body.owner_event ? normalizeWhatsapp(String(body.owner_event)) || null : null,
         is_active: body.is_active !== false,
         is_registration_open: body.is_registration_open !== false,
+        auto_generate_bib: body.auto_generate_bib !== false,
       })
       .select('*')
       .single();

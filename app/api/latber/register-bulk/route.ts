@@ -230,6 +230,24 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Event gratis: auto-generate No. BIB langsung untuk seluruh peserta rombongan yang berhak
+    let finalRegs = insertedRegs || [];
+    if (totals.isFree && event.auto_generate_bib !== false) {
+      const { data: bibRows, error: bibErr } = await supabase.rpc('assign_latber_bibs_for_payment', {
+        p_event_id: event.id,
+        p_payment_id: paymentRow.id,
+      });
+      if (bibErr) {
+        console.warn('[Latber Bulk Register] Warning auto-generate BIB (free):', bibErr.message);
+      } else if (Array.isArray(bibRows) && bibRows.length > 0) {
+        const bibMap = new Map<string, string>(bibRows.map((b: any) => [b.id, b.no_bib]));
+        finalRegs = finalRegs.map((r: any) => ({
+          ...r,
+          no_bib: bibMap.get(r.id) ?? r.no_bib ?? null,
+        }));
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: totals.isFree
@@ -238,7 +256,7 @@ export async function POST(request: NextRequest) {
       data: {
         order_id: orderId,
         payment: paymentRow,
-        participants: insertedRegs || [],
+        participants: finalRegs,
         event: {
           id: event.id,
           slug: event.slug,

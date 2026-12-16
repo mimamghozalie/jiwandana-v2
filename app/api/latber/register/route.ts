@@ -190,15 +190,31 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Event gratis: auto-generate No. BIB langsung saat pendaftaran jika opsi aktif
+    let finalRegRow = regRow;
+    if (totals.isFree && event.auto_generate_bib !== false) {
+      const { data: bibRows, error: bibErr } = await supabase.rpc('assign_latber_bibs_for_payment', {
+        p_event_id: event.id,
+        p_payment_id: paymentRow.id,
+      });
+      if (bibErr) {
+        console.warn('[Latber Register] Warning auto-generate BIB (free):', bibErr.message);
+      } else if (Array.isArray(bibRows) && bibRows.length > 0) {
+        finalRegRow = { ...regRow, no_bib: bibRows[0].no_bib };
+      }
+    }
+
     return NextResponse.json({
       success: true,
       message: totals.isFree
-        ? 'Pendaftaran gratis berhasil disimpan.'
+        ? finalRegRow.no_bib
+          ? `Pendaftaran gratis berhasil disimpan. No. BIB Anda: ${finalRegRow.no_bib}.`
+          : 'Pendaftaran gratis berhasil disimpan.'
         : 'Data pendaftaran tersimpan. Silakan lanjutkan pembayaran dan unggah bukti transfer.',
       data: {
         order_id: orderId,
         payment: paymentRow,
-        participants: [regRow],
+        participants: [finalRegRow],
         event: {
           id: event.id,
           slug: event.slug,
