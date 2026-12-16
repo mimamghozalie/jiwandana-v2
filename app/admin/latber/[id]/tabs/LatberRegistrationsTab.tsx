@@ -6,6 +6,8 @@ import {
   AlertTriangle,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   Copy,
   Eye,
@@ -61,6 +63,8 @@ export default function LatberRegistrationsTab({
   const [statusFilter, setStatusFilter] = useState('all');
   const [modeFilter, setModeFilter] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
   const [expandedPaymentIds, setExpandedPaymentIds] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<LatberDeleteTarget | null>(null);
   const [deletingReg, setDeletingReg] = useState(false);
@@ -145,6 +149,35 @@ export default function LatberRegistrationsTab({
       );
     });
   }, [payments, registrations, statusFilter, modeFilter, searchQuery]);
+
+  // Reset ke halaman 1 setiap kali filter atau ukuran halaman berubah
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, modeFilter, statusFilter, pageSize]);
+
+  const totalItems = filteredPayments.length;
+  const totalPages = Math.max(1, Math.ceil(totalItems / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIdx = (safePage - 1) * pageSize;
+  const endIdx = Math.min(startIdx + pageSize, totalItems);
+  const paginatedPayments = useMemo(
+    () => filteredPayments.slice(startIdx, endIdx),
+    [filteredPayments, startIdx, endIdx]
+  );
+
+  const pageNumbers = useMemo(() => {
+    if (totalPages <= 7) {
+      return Array.from({ length: totalPages }, (_, i) => i + 1);
+    }
+    const pages: Array<number | 'ellipsis'> = [1];
+    const start = Math.max(2, safePage - 1);
+    const end = Math.min(totalPages - 1, safePage + 1);
+    if (start > 2) pages.push('ellipsis');
+    for (let i = start; i <= end; i += 1) pages.push(i);
+    if (end < totalPages - 1) pages.push('ellipsis');
+    pages.push(totalPages);
+    return pages;
+  }, [totalPages, safePage]);
 
   const toggleExpand = (id: string) => {
     setExpandedPaymentIds((prev) => {
@@ -288,7 +321,7 @@ export default function LatberRegistrationsTab({
             Belum ada transaksi yang sesuai filter.
           </div>
         ) : (
-          filteredPayments.map((p) => {
+          paginatedPayments.map((p) => {
             const members = registrations.filter((r) => r.payment_id === p.id);
             const isExpanded = expandedPaymentIds.has(p.id);
             const primaryWa = normalizeWhatsapp(p.pic_whatsapp || members[0]?.no_whatsapp || '');
@@ -527,6 +560,77 @@ export default function LatberRegistrationsTab({
           })
         )}
       </div>
+
+      {/* Pagination Bar */}
+      {totalItems > 0 && (
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-[#0c1829] border border-white/10 px-4 py-3 text-xs">
+          <div className="flex items-center gap-3 flex-wrap text-slate-400">
+            <span>
+              Menampilkan{' '}
+              <strong className="text-white font-mono">
+                {startIdx + 1}–{endIdx}
+              </strong>{' '}
+              dari <strong className="text-white font-mono">{totalItems}</strong> transaksi
+            </span>
+            <label className="inline-flex items-center gap-1.5">
+              <span>Per halaman:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => setPageSize(Number(e.target.value) || 10)}
+                className="px-2 py-1 rounded-lg bg-black/40 border border-white/15 text-white font-mono outline-none"
+              >
+                <option value={10}>10</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={100}>100</option>
+              </select>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <button
+              type="button"
+              disabled={safePage <= 1}
+              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              aria-label="Halaman sebelumnya"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            {pageNumbers.map((num, idx) =>
+              num === 'ellipsis' ? (
+                <span key={`el-${idx}`} className="px-1.5 text-slate-500">
+                  ...
+                </span>
+              ) : (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => setCurrentPage(num)}
+                  className={`min-w-[30px] h-[30px] px-2 rounded-lg font-mono font-bold border transition-colors cursor-pointer ${
+                    num === safePage
+                      ? 'bg-emerald-500 border-emerald-400 text-slate-950'
+                      : 'bg-white/5 hover:bg-white/10 border-white/10 text-slate-300'
+                  }`}
+                >
+                  {num}
+                </button>
+              )
+            )}
+
+            <button
+              type="button"
+              disabled={safePage >= totalPages}
+              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+              className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-slate-300 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+              aria-label="Halaman berikutnya"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Confirm Dialog Hapus Peserta */}
       {deleteTarget &&
