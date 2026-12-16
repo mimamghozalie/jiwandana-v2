@@ -27,6 +27,7 @@ import {
 import { buildLatberPaidWaMessage, buildLatberWaUrl } from '@/lib/latberWhatsApp';
 import {
   formatDateTimeWib,
+  regTypeBadge,
   statusBadge,
   type LatberDeleteTarget,
   type LatberJerseySummary,
@@ -350,6 +351,19 @@ export default function LatberRegistrationsTab({
                           ? `Bulk (${p.participant_count} org)`
                           : 'Individu'}
                       </span>
+                      {(['latber', 'jersey_only', 'latber_jersey'] as const).map((t) => {
+                        const count = members.filter((m) => m.registrasi_type === t).length;
+                        if (count === 0) return null;
+                        const label = getLatberRuleLabel(rules, 'registration', t);
+                        return (
+                          <span
+                            key={t}
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${regTypeBadge(t)}`}
+                          >
+                            {p.registration_mode === 'bulk' ? `${label} (${count})` : label}
+                          </span>
+                        );
+                      })}
                       <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge(p.status)}`}>
                         {p.status}
                       </span>
@@ -484,7 +498,15 @@ export default function LatberRegistrationsTab({
                               )}
                             </td>
                             <td className="py-2 pr-3 text-slate-300">{m.jenis_kelamin}</td>
-                            <td className="py-2 pr-3 text-cyan-300">{m.registrasi_type}</td>
+                            <td className="py-2 pr-3 whitespace-nowrap">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${regTypeBadge(
+                                  m.registrasi_type
+                                )}`}
+                              >
+                                {getLatberRuleLabel(rules, 'registration', m.registrasi_type)}
+                              </span>
+                            </td>
                             <td className="py-2 pr-3 text-slate-300">
                               {m.registrasi_type === 'latber'
                                 ? '-'

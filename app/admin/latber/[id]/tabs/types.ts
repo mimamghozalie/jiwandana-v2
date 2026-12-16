@@ -66,3 +66,12 @@ export function statusBadge(status: string): string {
   };
   return map[status] || 'bg-slate-500/15 text-slate-300 border-slate-500/30';
 }
+
+export function regTypeBadge(regType: string): string {
+  const map: Record<string, string> = {
+    latber: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
+    jersey_only: 'bg-amber-500/15 text-amber-300 border-amber-500/30',
+    latber_jersey: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
+  };
+  return map[regType] || 'bg-slate-500/15 text-slate-300 border-slate-500/30';
+}
