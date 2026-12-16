@@ -30,6 +30,8 @@ export interface LatberEventRecord {
   sponsor_right_url?: string | null;
   accent_color?: string | null;
   size_chart_url: string | null;
+  size_chart_male_url?: string | null;
+  size_chart_female_url?: string | null;
   quota_latber: number | null;
   quota_jersey: number | null;
   admin_fee: number;

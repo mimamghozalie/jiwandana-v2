@@ -586,10 +586,25 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
             </div>
             <div className="space-y-3">
               <MediaFieldInput
-                label="URL Size Chart (opsional)"
+                label="Size Chart Laki-laki (opsional)"
+                value={event.size_chart_male_url || ''}
+                onChange={(url) => setEvent({ ...event, size_chart_male_url: url })}
+                placeholder="Pilih / upload size chart laki-laki"
+                modalTitle="Pilih Size Chart Laki-laki"
+              />
+              <MediaFieldInput
+                label="Size Chart Perempuan (opsional)"
+                value={event.size_chart_female_url || ''}
+                onChange={(url) => setEvent({ ...event, size_chart_female_url: url })}
+                placeholder="Pilih / upload size chart perempuan"
+                modalTitle="Pilih Size Chart Perempuan"
+              />
+              <MediaFieldInput
+                label="URL Size Chart Umum / Fallback (opsional)"
                 value={event.size_chart_url || ''}
                 onChange={(url) => setEvent({ ...event, size_chart_url: url })}
-                placeholder="URL Size Chart"
+                placeholder="Dipakai jika size chart gender kosong"
+                modalTitle="Pilih Size Chart Umum"
               />
               <MediaFieldInput
                 label="URL QRIS Statis (opsional)"

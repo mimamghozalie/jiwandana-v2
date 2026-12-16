@@ -80,6 +80,8 @@ export async function PATCH(
       if (e.sponsor_right_url !== undefined) updatePayload.sponsor_right_url = e.sponsor_right_url ? String(e.sponsor_right_url).trim() : null;
       if (e.accent_color !== undefined) updatePayload.accent_color = normalizeAccentColor(e.accent_color);
       if (e.size_chart_url !== undefined) updatePayload.size_chart_url = e.size_chart_url ? String(e.size_chart_url).trim() : null;
+      if (e.size_chart_male_url !== undefined) updatePayload.size_chart_male_url = e.size_chart_male_url ? String(e.size_chart_male_url).trim() : null;
+      if (e.size_chart_female_url !== undefined) updatePayload.size_chart_female_url = e.size_chart_female_url ? String(e.size_chart_female_url).trim() : null;
       if (e.quota_latber !== undefined) {
         updatePayload.quota_latber = e.quota_latber === '' || e.quota_latber === null ? null : Number(e.quota_latber);
       }

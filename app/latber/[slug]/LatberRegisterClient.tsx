@@ -16,7 +16,7 @@ import {
   Download,
   Eye,
   Upload,
-  ExternalLink,
+  Ruler,
   FileSpreadsheet,
   Handshake,
   Tag,
@@ -53,6 +53,7 @@ import {
 import LatberPaymentPanel, { type LatberPaymentViewData } from '@/components/latber/LatberPaymentPanel';
 import LatberSponsorshipModal from '@/components/latber/LatberSponsorshipModal';
 import LatberJerseyVariantModal from '@/components/latber/LatberJerseyVariantModal';
+import LatberSizeChartModal from '@/components/latber/LatberSizeChartModal';
 
 interface QuotaInfo {
   used_latber: number;
@@ -98,6 +99,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
   const [jerseyType, setJerseyType] = useState<LatberJerseyType | null>(null);
   const [jerseyVariant, setJerseyVariant] = useState<string | null>(null);
   const [variantModalRuleKey, setVariantModalRuleKey] = useState<string | null>(null);
+  const [isSizeChartModalOpen, setIsSizeChartModalOpen] = useState(false);
 
   // Touched / submit-attempt validation state (validate after interaction)
   const [touched, setTouched] = useState<Record<string, boolean>>({});
@@ -1055,17 +1057,6 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                           <Shirt className="w-4 h-4 text-[#C9A227]" />
                           <span>3. Pilihan Jersey *</span>
                         </h2>
-                        {event.size_chart_url && (
-                          <a
-                            href={event.size_chart_url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`text-xs font-bold hover:underline inline-flex items-center gap-1 ${ui.accentPrice}`}
-                          >
-                            <span>Lihat Size Chart</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </a>
-                        )}
                       </div>
 
                       {/* Jersey Type */}
@@ -1191,7 +1182,29 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                       {/* Ukuran Jersey */}
                       <div className="space-y-2.5">
-                        <span className={`text-xs font-bold block ${ui.label}`}>Ukuran Jersey *</span>
+                        <div className="flex items-center justify-between gap-2 flex-wrap">
+                          <span className={`text-xs font-bold ${ui.label}`}>Ukuran Jersey *</span>
+                          {Boolean(
+                            event.size_chart_male_url?.trim() ||
+                              event.size_chart_female_url?.trim() ||
+                              event.size_chart_url?.trim()
+                          ) && (
+                            <button
+                              type="button"
+                              onClick={() => setIsSizeChartModalOpen(true)}
+                              className={`text-xs font-bold hover:underline inline-flex items-center gap-1.5 cursor-pointer ${ui.accentPrice}`}
+                            >
+                              <Ruler className="w-3.5 h-3.5" />
+                              <span>
+                                {jenisKelamin === 'Perempuan' && event.size_chart_female_url?.trim()
+                                  ? 'Size Chart Perempuan'
+                                  : jenisKelamin === 'Laki-laki' && event.size_chart_male_url?.trim()
+                                    ? 'Size Chart Laki-laki'
+                                    : 'Lihat Size Chart'}
+                              </span>
+                            </button>
+                          )}
+                        </div>
                         <div className="grid grid-cols-3 sm:grid-cols-6 gap-2">
                           {sizeRules.map((s) => {
                             const isCustomOption = s.item_key === 'CUSTOM';
@@ -1759,6 +1772,15 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
             markTouched('jersey_variant');
           }
         }}
+        accentColor={event.accent_color}
+      />
+      <LatberSizeChartModal
+        isOpen={isSizeChartModalOpen}
+        onClose={() => setIsSizeChartModalOpen(false)}
+        selectedGender={jenisKelamin}
+        maleUrl={event.size_chart_male_url}
+        femaleUrl={event.size_chart_female_url}
+        fallbackUrl={event.size_chart_url}
         accentColor={event.accent_color}
       />
     </div>

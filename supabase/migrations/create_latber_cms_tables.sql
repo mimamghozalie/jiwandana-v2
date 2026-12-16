@@ -22,6 +22,8 @@ CREATE TABLE IF NOT EXISTS public.latber_events (
   sponsor_right_url TEXT,
   accent_color VARCHAR(30) NOT NULL DEFAULT '#39ff14',
   size_chart_url TEXT,
+  size_chart_male_url TEXT,
+  size_chart_female_url TEXT,
   quota_latber INT DEFAULT NULL,
   quota_jersey INT DEFAULT NULL,
   admin_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,

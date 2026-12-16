@@ -46,6 +46,8 @@ interface AdminLatberItem {
   detail_bg_url?: string | null;
   sponsor_left_url?: string | null;
   sponsor_right_url?: string | null;
+  size_chart_male_url?: string | null;
+  size_chart_female_url?: string | null;
   accent_color?: string | null;
   owner_event?: string | null;
   payment_mode: LatberPaymentMode;
@@ -87,6 +89,8 @@ export default function AdminLatberListClient() {
   const [formDetailBgUrl, setFormDetailBgUrl] = useState('');
   const [formSponsorLeftUrl, setFormSponsorLeftUrl] = useState('');
   const [formSponsorRightUrl, setFormSponsorRightUrl] = useState('');
+  const [formSizeChartMaleUrl, setFormSizeChartMaleUrl] = useState('');
+  const [formSizeChartFemaleUrl, setFormSizeChartFemaleUrl] = useState('');
   const [formAccentColor, setFormAccentColor] = useState(DEFAULT_LATBER_ACCENT_COLOR);
 
   const toColorInputValue = (raw: string) => {
@@ -162,6 +166,8 @@ export default function AdminLatberListClient() {
           detail_bg_url: formDetailBgUrl.trim() || null,
           sponsor_left_url: formSponsorLeftUrl.trim() || null,
           sponsor_right_url: formSponsorRightUrl.trim() || null,
+          size_chart_male_url: formSizeChartMaleUrl.trim() || null,
+          size_chart_female_url: formSizeChartFemaleUrl.trim() || null,
           accent_color: normalizeAccentColor(formAccentColor),
           is_active: true,
           is_registration_open: true,
@@ -185,6 +191,8 @@ export default function AdminLatberListClient() {
       setFormDetailBgUrl('');
       setFormSponsorLeftUrl('');
       setFormSponsorRightUrl('');
+      setFormSizeChartMaleUrl('');
+      setFormSizeChartFemaleUrl('');
       setFormAccentColor(DEFAULT_LATBER_ACCENT_COLOR);
       setFormOwnerEvent('');
       fetchEvents();
@@ -584,6 +592,23 @@ export default function AdminLatberListClient() {
                     onChange={setFormSponsorRightUrl}
                     placeholder="Opsional"
                     modalTitle="Pilih Sponsor Kanan Atas"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <MediaFieldInput
+                    label="Size Chart Laki-laki"
+                    value={formSizeChartMaleUrl}
+                    onChange={setFormSizeChartMaleUrl}
+                    placeholder="Opsional"
+                    modalTitle="Pilih Size Chart Laki-laki"
+                  />
+                  <MediaFieldInput
+                    label="Size Chart Perempuan"
+                    value={formSizeChartFemaleUrl}
+                    onChange={setFormSizeChartFemaleUrl}
+                    placeholder="Opsional"
+                    modalTitle="Pilih Size Chart Perempuan"
                   />
                 </div>
 
