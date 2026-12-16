@@ -65,7 +65,7 @@ export default function LatberJerseyVariantModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="jersey-variant-modal-title"
-        className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-3xl bg-[#0d1c32]/95 backdrop-blur-xl border border-white/20 text-white shadow-2xl"
+        className="w-full max-w-3xl max-h-[88vh] overflow-y-auto overscroll-contain rounded-3xl bg-[#0d1c32]/95 backdrop-blur-xl border border-white/20 text-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -117,12 +117,12 @@ export default function LatberJerseyVariantModal({
                     onSelectVariant(v);
                     onClose();
                   }}
-                  className="relative h-36 sm:h-auto sm:aspect-[4/3] w-full bg-black/35 flex items-center justify-center p-2.5 sm:p-4 cursor-pointer group"
+                  className="relative w-full bg-black/35 flex items-center justify-center p-1 sm:p-4 sm:aspect-[4/3] cursor-pointer group"
                 >
                   <img
                     src={v.image_url}
                     alt={`${jerseyTypeLabel} ${v.label}`}
-                    className="max-w-full max-h-full object-contain group-hover:scale-105 transition-transform duration-200"
+                    className="w-auto max-w-full h-auto max-h-[390px] sm:max-h-full object-contain group-hover:scale-105 transition-transform duration-200"
                   />
                   {isSelected && (
                     <span
