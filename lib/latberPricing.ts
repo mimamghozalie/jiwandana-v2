@@ -39,6 +39,7 @@ export interface LatberEventRecord {
   manual_payment_info: string | null;
   manual_qris_url: string | null;
   whatsapp_contact: string | null;
+  whatsapp_group_url?: string | null;
   owner_event?: string | null;
   is_active: boolean;
   is_registration_open: boolean;

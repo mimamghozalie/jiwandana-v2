@@ -101,6 +101,9 @@ export async function PATCH(
       if (e.whatsapp_contact !== undefined) {
         updatePayload.whatsapp_contact = e.whatsapp_contact ? String(e.whatsapp_contact).trim() : null;
       }
+      if (e.whatsapp_group_url !== undefined) {
+        updatePayload.whatsapp_group_url = e.whatsapp_group_url ? String(e.whatsapp_group_url).trim() : null;
+      }
       if (e.owner_event !== undefined) {
         updatePayload.owner_event = e.owner_event ? normalizeWhatsapp(String(e.owner_event)) || null : null;
       }

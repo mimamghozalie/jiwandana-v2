@@ -83,6 +83,7 @@ export default function AdminLatberListClient() {
     'Bank BCA\nNo. Rek: 0000000000\nAtas Nama: Jiwandana Event Organizer'
   );
   const [formWa, setFormWa] = useState('6285186151653');
+  const [formWaGroupUrl, setFormWaGroupUrl] = useState('');
   const [formOwnerEvent, setFormOwnerEvent] = useState('');
   const [formBannerUrl, setFormBannerUrl] = useState('');
   const [formBannerBgColor, setFormBannerBgColor] = useState(DEFAULT_LATBER_BANNER_BG);
@@ -161,6 +162,7 @@ export default function AdminLatberListClient() {
           admin_fee: Number(formAdminFee) || 0,
           manual_payment_info: formManualInfo.trim() || null,
           whatsapp_contact: formWa.trim() || null,
+          whatsapp_group_url: formWaGroupUrl.trim() || null,
           owner_event: formOwnerEvent.trim() || null,
           banner_url: formBannerUrl.trim() || null,
           banner_bg_color: normalizeBannerBgColor(formBannerBgColor),
@@ -198,6 +200,7 @@ export default function AdminLatberListClient() {
       setFormSizeChartFemaleUrl('');
       setFormAccentColor(DEFAULT_LATBER_ACCENT_COLOR);
       setFormAutoGenerateBib(true);
+      setFormWaGroupUrl('');
       setFormOwnerEvent('');
       fetchEvents();
     } catch (err: any) {
@@ -565,6 +568,20 @@ export default function AdminLatberListClient() {
                     className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-300">Link Grup WhatsApp Peserta (opsional)</label>
+                <input
+                  type="url"
+                  value={formWaGroupUrl}
+                  onChange={(e) => setFormWaGroupUrl(e.target.value)}
+                  placeholder="https://chat.whatsapp.com/..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none"
+                />
+                <span className="text-[10px] text-slate-400">
+                  Otomatis disertakan pada pesan WA konfirmasi lunas (paid).
+                </span>
               </div>
 
               <div className="space-y-3 pt-2 border-t border-white/10">

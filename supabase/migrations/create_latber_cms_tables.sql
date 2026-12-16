@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS public.latber_events (
   manual_payment_info TEXT,
   manual_qris_url TEXT,
   whatsapp_contact VARCHAR(50),
+  whatsapp_group_url TEXT,
   owner_event VARCHAR(50),
   is_active BOOLEAN NOT NULL DEFAULT true,
   is_registration_open BOOLEAN NOT NULL DEFAULT true,

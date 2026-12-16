@@ -21,6 +21,7 @@ import {
   ChevronUp,
   Plus,
   Trash2,
+  Copy,
 } from 'lucide-react';
 import {
   DEFAULT_LATBER_ACCENT_COLOR,
@@ -50,6 +51,7 @@ import {
   normalizeWhatsapp,
 } from '@/lib/latberPricing';
 import MediaFieldInput from '@/components/admin/media/MediaFieldInput';
+import { buildLatberPaidWaMessage, buildLatberWaUrl } from '@/lib/latberWhatsApp';
 
 interface AdminLatberDetailClientProps {
   eventId: string;
@@ -628,6 +630,21 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
               />
               <p className="text-[11px] text-slate-400">
                 Dipakai sebagai tujuan WhatsApp saat sponsor memilih paket di popup <strong>Open Slot Sponsorship</strong> pada halaman <span className="font-mono text-slate-300">/latber/{event.slug}</span>.
+              </p>
+            </div>
+            <div className="space-y-1 md:col-span-2">
+              <label className="font-bold text-slate-300">
+                Link Grup WhatsApp Peserta (Opsional)
+              </label>
+              <input
+                type="url"
+                value={event.whatsapp_group_url || ''}
+                onChange={(e) => setEvent({ ...event, whatsapp_group_url: e.target.value })}
+                placeholder="https://chat.whatsapp.com/..."
+                className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/15 text-white font-mono outline-none focus:border-[#e9c176]"
+              />
+              <p className="text-[11px] text-slate-400">
+                Otomatis disertakan pada template pesan WA konfirmasi status <strong>paid</strong> (Individu, Jersey Only, &amp; Bulk/Komunitas).
               </p>
             </div>
             <div className="space-y-1 md:col-span-2">
@@ -1496,6 +1513,17 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                 const members = registrations.filter((r) => r.payment_id === p.id);
                 const isExpanded = expandedPaymentIds.has(p.id);
                 const primaryWa = normalizeWhatsapp(p.pic_whatsapp || members[0]?.no_whatsapp || '');
+                const isPaid = p.status === 'paid';
+                const paidWaMessage =
+                  isPaid && event
+                    ? buildLatberPaidWaMessage({
+                        event,
+                        payment: p,
+                        participants: members,
+                        rules,
+                      })
+                    : '';
+                const waHref = buildLatberWaUrl(primaryWa, isPaid ? paidWaMessage : undefined);
 
                 return (
                   <div
@@ -1542,14 +1570,37 @@ export default function AdminLatberDetailClient({ eventId }: AdminLatberDetailCl
                             <span>Bukti Transfer</span>
                           </a>
                         )}
+                        {isPaid && paidWaMessage && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              try {
+                                await navigator.clipboard.writeText(paidWaMessage);
+                                showToast('success', `Pesan WA konfirmasi ${p.order_id} berhasil disalin.`);
+                              } catch {
+                                showToast('error', 'Gagal menyalin pesan WhatsApp.');
+                              }
+                            }}
+                            title="Salin template pesan WA konfirmasi lunas"
+                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copy Pesan</span>
+                          </button>
+                        )}
                         {primaryWa && (
                           <a
-                            href={`https://wa.me/${primaryWa}`}
+                            href={waHref}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-200 border border-white/10 font-semibold"
+                            title={isPaid ? 'Kirim konfirmasi lunas + No. BIB via WhatsApp' : 'Hubungi via WhatsApp'}
+                            className={`px-3 py-1.5 rounded-xl font-semibold border transition-colors ${
+                              isPaid
+                                ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border-emerald-500/35'
+                                : 'bg-white/5 hover:bg-white/10 text-slate-200 border-white/10'
+                            }`}
                           >
-                            WA
+                            {isPaid ? 'WA Konfirmasi' : 'WA'}
                           </a>
                         )}
                         {p.status !== 'paid' && p.status !== 'free' && (
