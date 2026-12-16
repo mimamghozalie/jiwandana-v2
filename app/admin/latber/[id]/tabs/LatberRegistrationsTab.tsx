@@ -10,10 +10,12 @@ import {
   ChevronRight,
   ChevronUp,
   Copy,
+  ExternalLink,
   Eye,
   RefreshCw,
   Shirt,
   Trash2,
+  X,
   XCircle,
 } from 'lucide-react';
 import {
@@ -69,6 +71,14 @@ export default function LatberRegistrationsTab({
   const [expandedPaymentIds, setExpandedPaymentIds] = useState<Set<string>>(new Set());
   const [deleteTarget, setDeleteTarget] = useState<LatberDeleteTarget | null>(null);
   const [deletingReg, setDeletingReg] = useState(false);
+  const [proofModal, setProofModal] = useState<{
+    url: string;
+    orderId: string;
+    label: string;
+    totalPayment: number;
+    paymentId: string;
+    status: string;
+  } | null>(null);
 
   const handleUpdatePaymentStatus = async (paymentId: string, status: 'paid' | 'rejected') => {
     let rejectionReason = '';
@@ -122,13 +132,16 @@ export default function LatberRegistrationsTab({
   };
 
   useEffect(() => {
-    if (!deleteTarget) return;
+    if (!deleteTarget && !proofModal) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !deletingReg) setDeleteTarget(null);
+      if (e.key === 'Escape') {
+        if (deleteTarget && !deletingReg) setDeleteTarget(null);
+        else if (proofModal) setProofModal(null);
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [deleteTarget, deletingReg]);
+  }, [deleteTarget, deletingReg, proofModal]);
 
   const filteredPayments = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -385,15 +398,26 @@ export default function LatberRegistrationsTab({
 
                   <div className="flex items-center gap-2 flex-wrap shrink-0">
                     {p.payment_proof_url && (
-                      <a
-                        href={p.payment_proof_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-semibold inline-flex items-center gap-1.5"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setProofModal({
+                            url: p.payment_proof_url,
+                            orderId: p.order_id,
+                            label:
+                              p.registration_mode === 'bulk'
+                                ? `${p.community_name} — PIC: ${p.pic_name}`
+                                : members[0]?.nama_lengkap || '-',
+                            totalPayment: Number(p.total_payment) || 0,
+                            paymentId: p.id,
+                            status: p.status,
+                          })
+                        }
+                        className="px-3 py-1.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         <span>Bukti Transfer</span>
-                      </a>
+                      </button>
                     )}
                     {isPaid && paidWaMessage && (
                       <button
@@ -653,6 +677,121 @@ export default function LatberRegistrationsTab({
           </div>
         </div>
       )}
+
+      {/* Modal Preview Bukti Transfer */}
+      {proofModal &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[110] bg-black/85 backdrop-blur-sm flex items-center justify-center p-4 font-sans"
+            onClick={() => setProofModal(null)}
+          >
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="proof-modal-title"
+              className="w-full max-w-3xl max-h-[92vh] overflow-y-auto overscroll-contain rounded-3xl bg-[#0d1c32] border border-white/20 shadow-2xl text-xs text-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Header */}
+              <div className="sticky top-0 z-10 bg-[#0d1c32]/95 backdrop-blur-md px-5 py-4 border-b border-white/10 flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="font-mono font-bold text-[#e9c176]">{proofModal.orderId}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${statusBadge(proofModal.status)}`}>
+                      {proofModal.status}
+                    </span>
+                  </div>
+                  <h3 id="proof-modal-title" className="font-sans text-base font-bold text-white truncate">
+                    Bukti Transfer — {proofModal.label}
+                  </h3>
+                  <p className="text-[11px] font-mono text-slate-300">
+                    Total Tagihan: <strong className="text-white">{formatRupiah(proofModal.totalPayment)}</strong>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProofModal(null)}
+                  aria-label="Tutup preview bukti transfer"
+                  className="p-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/10 text-slate-300 hover:text-white cursor-pointer shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Konten File (Gambar / PDF) */}
+              <div className="p-4 sm:p-5">
+                <div className="rounded-2xl overflow-hidden bg-black/45 border border-white/10 flex items-center justify-center p-2 min-h-[260px]">
+                  {/\.pdf(\?|#|$)/i.test(proofModal.url.trim()) ? (
+                    <iframe
+                      src={proofModal.url}
+                      title={`Bukti Transfer ${proofModal.orderId}`}
+                      className="w-full h-[68vh] rounded-xl bg-white"
+                    />
+                  ) : (
+                    <img
+                      src={proofModal.url}
+                      alt={`Bukti Transfer ${proofModal.orderId}`}
+                      className="w-auto max-w-full h-auto max-h-[68vh] object-contain rounded-xl"
+                    />
+                  )}
+                </div>
+              </div>
+
+              {/* Footer Actions */}
+              <div className="px-5 py-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-2.5">
+                <a
+                  href={proofModal.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 text-sky-300 hover:underline font-semibold"
+                >
+                  <span>Buka Tab Baru</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  {(proofModal.status === 'waiting_verification' || proofModal.status === 'pending') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = proofModal.paymentId;
+                        setProofModal(null);
+                        handleUpdatePaymentStatus(targetId, 'rejected');
+                      }}
+                      className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <XCircle className="w-3.5 h-3.5" />
+                      <span>Tolak</span>
+                    </button>
+                  )}
+                  {proofModal.status !== 'paid' && proofModal.status !== 'free' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const targetId = proofModal.paymentId;
+                        setProofModal(null);
+                        handleUpdatePaymentStatus(targetId, 'paid');
+                      }}
+                      className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Tandai Lunas</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setProofModal(null)}
+                    className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 border border-white/10 font-semibold cursor-pointer"
+                  >
+                    Tutup
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Confirm Dialog Hapus Peserta */}
       {deleteTarget &&
