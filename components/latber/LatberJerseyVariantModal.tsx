@@ -69,16 +69,16 @@ export default function LatberJerseyVariantModal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 bg-[#0d1c32]/95 backdrop-blur-md px-6 py-5 border-b border-white/10 flex items-start justify-between gap-4">
-          <div className="space-y-1">
+        <div className="sticky top-0 z-10 bg-[#0d1c32]/95 backdrop-blur-md px-4 py-3.5 sm:px-6 sm:py-5 border-b border-white/10 flex items-start justify-between gap-3 sm:gap-4">
+          <div className="space-y-0.5 sm:space-y-1">
             <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-widest text-white/80">
               <Shirt className="w-3.5 h-3.5 text-[#ffd56b]" />
               <span>Pilih Varian Jersey</span>
             </div>
-            <h3 id="jersey-variant-modal-title" className="font-sans text-xl font-black text-white">
+            <h3 id="jersey-variant-modal-title" className="font-sans text-lg sm:text-xl font-black text-white">
               {jerseyTypeLabel}
             </h3>
-            <p className="text-xs text-slate-300">
+            <p className="text-[11px] sm:text-xs text-slate-300">
               Klik salah satu gambar varian di bawah untuk memilih desain/warna jersey.
             </p>
           </div>
@@ -94,7 +94,7 @@ export default function LatberJerseyVariantModal({
 
         {/* Grid Varian */}
         <div
-          className={`p-6 grid grid-cols-1 gap-4 ${
+          className={`p-4 sm:p-6 grid grid-cols-1 gap-3 sm:gap-4 ${
             variants.length >= 2 ? 'sm:grid-cols-2' : ''
           }`}
         >
@@ -117,7 +117,7 @@ export default function LatberJerseyVariantModal({
                     onSelectVariant(v);
                     onClose();
                   }}
-                  className="relative aspect-[4/3] w-full bg-black/35 flex items-center justify-center p-4 cursor-pointer group"
+                  className="relative h-36 sm:h-auto sm:aspect-[4/3] w-full bg-black/35 flex items-center justify-center p-2.5 sm:p-4 cursor-pointer group"
                 >
                   <img
                     src={v.image_url}
@@ -126,7 +126,7 @@ export default function LatberJerseyVariantModal({
                   />
                   {isSelected && (
                     <span
-                      className="absolute top-3 right-3 px-2.5 py-1 rounded-full text-[10px] font-extrabold inline-flex items-center gap-1 border"
+                      className="absolute top-2 right-2 sm:top-3 sm:right-3 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[9px] sm:text-[10px] font-extrabold inline-flex items-center gap-1 border"
                       style={accentStyle}
                     >
                       <CheckCircle2 className="w-3 h-3" />
@@ -135,12 +135,12 @@ export default function LatberJerseyVariantModal({
                   )}
                 </button>
 
-                <div className="p-4 flex items-center justify-between gap-3 border-t border-white/10">
+                <div className="px-3.5 py-2.5 sm:p-4 flex items-center justify-between gap-3 border-t border-white/10">
                   <div className="min-w-0">
                     <div className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
                       {jerseyTypeLabel}
                     </div>
-                    <div className="text-base font-black text-white font-mono truncate">
+                    <div className="text-sm sm:text-base font-black text-white font-mono truncate">
                       {v.label}
                     </div>
                   </div>
@@ -151,7 +151,7 @@ export default function LatberJerseyVariantModal({
                       onClose();
                     }}
                     style={accentStyle}
-                    className="px-4 py-2 rounded-xl text-xs font-extrabold border-2 hover:brightness-110 transition-all cursor-pointer shrink-0"
+                    className="px-3.5 sm:px-4 py-1.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-extrabold border-2 hover:brightness-110 transition-all cursor-pointer shrink-0"
                   >
                     {isSelected ? 'Terpilih' : `Pilih ${v.label}`}
                   </button>

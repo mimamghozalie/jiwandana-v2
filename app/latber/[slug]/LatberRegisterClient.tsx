@@ -216,8 +216,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     () =>
       jerseyVariant
         ? activeTypeVariants.find(
-            (v) => v.label.toLowerCase() === jerseyVariant.toLowerCase()
-          ) || null
+          (v) => v.label.toLowerCase() === jerseyVariant.toLowerCase()
+        ) || null
         : null,
     [activeTypeVariants, jerseyVariant]
   );
@@ -578,9 +578,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
   return (
     <div
-      className={`relative min-h-screen font-sans overflow-hidden pt-8 sm:pt-12 pb-28 sm:pb-20 px-4 sm:px-6 ${
-        hasDetailBg ? 'bg-[#0d1c32] text-slate-900' : 'bg-[#f8f8f8] text-slate-900'
-      }`}
+      className={`relative min-h-screen font-sans overflow-hidden pt-8 sm:pt-12 pb-28 sm:pb-20 px-4 sm:px-6 ${hasDetailBg ? 'bg-[#0d1c32] text-slate-900' : 'bg-[#f8f8f8] text-slate-900'
+        }`}
     >
       {hasDetailBg && (
         <>
@@ -598,11 +597,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
         {/* Back link */}
         <Link
           href="/latber"
-          className={`inline-flex items-center gap-1.5 text-xs font-bold transition-colors ${
-            hasDetailBg
+          className={`inline-flex items-center gap-1.5 text-xs font-bold transition-colors ${hasDetailBg
               ? 'text-slate-100 hover:text-[#ffd56b] drop-shadow-sm'
               : 'text-slate-600 hover:text-slate-900'
-          }`}
+            }`}
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Semua Event Latber</span>
@@ -610,9 +608,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
         {/* Event Header / Logo — selalu frameless & rata tengah */}
         <div
-          className={`relative text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5 ${
-            hasDetailBg ? 'text-white' : 'text-slate-900'
-          }`}
+          className={`relative text-center py-6 sm:py-10 px-2 sm:px-6 space-y-5 ${hasDetailBg ? 'text-white' : 'text-slate-900'
+            }`}
         >
           {/* Banner Sponsor PNG Pojok Kiri Atas & Kanan Atas (di dalam section banner) */}
           {(event.sponsor_left_url?.trim() || event.sponsor_right_url?.trim()) && (
@@ -659,9 +656,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
               <img
                 src={event.banner_url}
                 alt={event.title}
-                className={`mx-auto max-h-44 sm:max-h-56 w-auto max-w-full object-contain ${
-                  hasDetailBg ? 'drop-shadow-xl' : 'drop-shadow-sm'
-                }`}
+                className={`mx-auto max-h-44 sm:max-h-56 w-auto max-w-full object-contain ${hasDetailBg ? 'drop-shadow-xl' : 'drop-shadow-sm'
+                  }`}
               />
             </div>
           )}
@@ -684,26 +680,23 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
               className={
                 event.banner_url
                   ? 'sr-only'
-                  : `font-sans text-2xl sm:text-4xl font-black tracking-tight ${
-                      hasDetailBg ? 'text-white drop-shadow-md' : 'text-slate-900'
-                    }`
+                  : `font-sans text-2xl sm:text-4xl font-black tracking-tight ${hasDetailBg ? 'text-white drop-shadow-md' : 'text-slate-900'
+                  }`
               }
             >
               {event.title}
             </h1>
             {event.description && (
               <p
-                className={`text-xs sm:text-sm max-w-3xl mx-auto leading-relaxed ${
-                  hasDetailBg ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-600'
-                }`}
+                className={`text-xs sm:text-sm max-w-3xl mx-auto leading-relaxed ${hasDetailBg ? 'text-slate-100/90 drop-shadow-sm' : 'text-slate-600'
+                  }`}
               >
                 {event.description}
               </p>
             )}
             <div
-              className={`flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs pt-1 ${
-                hasDetailBg ? 'text-slate-100 drop-shadow-sm' : 'text-slate-700'
-              }`}
+              className={`flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs pt-1 ${hasDetailBg ? 'text-slate-100 drop-shadow-sm' : 'text-slate-700'
+                }`}
             >
               <span className="inline-flex items-center gap-1.5">
                 <Calendar className={`w-4 h-4 ${hasDetailBg ? 'text-[#ffd56b]' : 'text-[#C9A227]'}`} />
@@ -781,14 +774,13 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
               >
                 <Users className="w-4 h-4" />
                 <span>Komunitas / Bulk (Min. {LATBER_BULK_MIN_PARTICIPANTS} Org)</span>
-                  <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    mode === 'bulk'
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${mode === 'bulk'
                       ? 'bg-black/25 text-white border border-white/30'
                       : g
                         ? 'bg-emerald-500/25 text-emerald-200'
                         : 'bg-emerald-500/20 text-emerald-700'
-                  }`}
+                    }`}
                 >
                   Fee Rp 0
                 </span>
@@ -1095,9 +1087,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             return (
                               <div
                                 key={t.item_key}
-                                className={`rounded-xl border-2 transition-all flex flex-col justify-between overflow-hidden ${
-                                  selected ? 'shadow-sm' : ui.optionIdle
-                                }`}
+                                className={`rounded-xl border-2 transition-all flex flex-col justify-between overflow-hidden ${selected ? 'shadow-sm' : ui.optionIdle
+                                  }`}
                                 style={selected ? accentFillStyle : undefined}
                               >
                                 <button
@@ -1135,13 +1126,12 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                       }
                                       setVariantModalRuleKey(t.item_key);
                                     }}
-                                    className={`w-full px-3 py-2 text-[11px] font-bold border-t inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${
-                                      selected
+                                    className={`w-full px-3 py-2 text-[11px] font-bold border-t inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors ${selected
                                         ? 'border-white/25 bg-black/20 hover:bg-black/30 text-white'
                                         : g
                                           ? 'border-white/20 bg-white/10 hover:bg-white/20 text-white'
                                           : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700'
-                                    }`}
+                                      }`}
                                   >
                                     <Eye className="w-3.5 h-3.5" />
                                     <span>
@@ -1158,11 +1148,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                         {activeTypeVariants.length > 0 && selectedVariantObj && (
                           <div
-                            className={`rounded-2xl p-3 border flex items-center justify-between gap-3 ${
-                              g
+                            className={`rounded-2xl p-3 border flex items-center justify-between gap-3 ${g
                                 ? 'bg-white/15 border-white/30 text-white'
                                 : 'bg-emerald-50/80 border-emerald-200 text-slate-900'
-                            }`}
+                              }`}
                           >
                             <div className="flex items-center gap-3 min-w-0">
                               <div className="w-12 h-12 rounded-xl bg-black/30 border border-white/20 p-1 flex items-center justify-center shrink-0 overflow-hidden">
@@ -1185,11 +1174,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                             <button
                               type="button"
                               onClick={() => activeTypeRule && setVariantModalRuleKey(activeTypeRule.item_key)}
-                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border shrink-0 cursor-pointer ${
-                                g
+                              className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border shrink-0 cursor-pointer ${g
                                   ? 'bg-white/15 border-white/30 hover:bg-white/25 text-white'
                                   : 'bg-white border-emerald-300 text-emerald-800 hover:bg-emerald-100'
-                              }`}
+                                }`}
                             >
                               Ganti
                             </button>
@@ -1250,11 +1238,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                         {ukuranJersey === 'CUSTOM' && (
                           <div
-                            className={`rounded-2xl p-3.5 space-y-2.5 animate-[fadeIn_0.2s_ease-out] border ${
-                              g
+                            className={`rounded-2xl p-3.5 space-y-2.5 animate-[fadeIn_0.2s_ease-out] border ${g
                                 ? 'bg-white/15 backdrop-blur-md border-[#ffd56b]/45'
                                 : 'bg-amber-50/70 border-amber-300/80'
-                            }`}
+                              }`}
                           >
                             <div className="flex items-center justify-between gap-2 flex-wrap">
                               <label htmlFor="lb-custom-size" className={`text-xs font-bold ${ui.heading}`}>
@@ -1284,13 +1271,12 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                       markTouched('custom_jersey_size');
                                     }}
                                     style={active ? accentFillStyle : undefined}
-                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${
-                                      active
+                                    className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono font-bold cursor-pointer transition-all ${active
                                         ? 'shadow-sm'
                                         : g
                                           ? 'bg-white/15 border-white/35 text-white hover:border-[#ffd56b]/70'
                                           : 'bg-white/80 border-amber-300 text-slate-700 hover:border-[#C9A227]'
-                                    }`}
+                                      }`}
                                   >
                                     {value} (+{Math.round(extra / 1000)}k)
                                   </button>
@@ -1308,18 +1294,16 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                               }}
                               onBlur={() => markTouched('custom_jersey_size')}
                               placeholder={`Contoh: XXL, 3XL, 4XL s/d ${LATBER_MAX_XL_SIZE}XL (atau XXXL)`}
-                              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${
-                                showErr('custom_jersey_size') ? ui.inputErr : ui.inputNormal
-                              }`}
+                              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm font-mono outline-none transition-all ${showErr('custom_jersey_size') ? ui.inputErr : ui.inputNormal
+                                }`}
                             />
 
                             {customJerseySize.trim() && parsedCustomSize?.normalizedSize && !parsedCustomSize.error && (
                               <div
-                                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold border px-2.5 py-1 rounded-lg ${
-                                  g
+                                className={`inline-flex items-center gap-1.5 text-[11px] font-semibold border px-2.5 py-1 rounded-lg ${g
                                     ? 'text-emerald-100 bg-emerald-500/25 border-emerald-300/45'
                                     : 'text-emerald-800 bg-emerald-50/90 border-emerald-200'
-                                }`}
+                                  }`}
                               >
                                 <CheckCircle2 className={`w-3.5 h-3.5 shrink-0 ${g ? 'text-emerald-300' : 'text-emerald-600'}`} />
                                 <span>
@@ -1397,9 +1381,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                               <span className={ui.mutedText}>
                                 Tipe (
                                 {jerseyType
-                                  ? `${getLatberRuleLabel(rules, 'jersey_type', jerseyType)}${
-                                      selectedVariantObj ? ` / ${selectedVariantObj.label}` : ''
-                                    }`
+                                  ? `${getLatberRuleLabel(rules, 'jersey_type', jerseyType)}${selectedVariantObj ? ` / ${selectedVariantObj.label}` : ''
+                                  }`
                                   : 'belum dipilih'}
                                 )
                               </span>
@@ -1508,9 +1491,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
 
                 {/* Upload Excel */}
                 <div
-                  className={`rounded-2xl border-2 border-dashed p-5 space-y-3 ${
-                    g ? 'bg-white/15 border-white/40' : 'bg-slate-50 border-slate-300'
-                  }`}
+                  className={`rounded-2xl border-2 border-dashed p-5 space-y-3 ${g ? 'bg-white/15 border-white/40' : 'bg-slate-50 border-slate-300'
+                    }`}
                 >
                   <div className="flex items-start gap-3">
                     <FileSpreadsheet className={`w-6 h-6 shrink-0 mt-0.5 ${g ? 'text-emerald-300' : 'text-emerald-600'}`} />
@@ -1525,9 +1507,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     type="file"
                     accept=".xlsx,.xls"
                     onChange={handleExcelUpload}
-                    className={`block w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0d1c32] file:text-[#ffd56b] hover:file:bg-slate-800 cursor-pointer ${
-                      g ? 'text-white' : 'text-slate-700'
-                    }`}
+                    className={`block w-full text-xs file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-[#0d1c32] file:text-[#ffd56b] hover:file:bg-slate-800 cursor-pointer ${g ? 'text-white' : 'text-slate-700'
+                      }`}
                   />
                   {bulkFileName && (
                     <p className={`text-[11px] font-semibold ${ui.mutedText}`}>
@@ -1577,9 +1558,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       <table className="w-full text-left border-collapse text-xs">
                         <thead>
                           <tr
-                            className={`border-b text-[11px] ${
-                              g ? 'bg-white/20 border-white/25 text-white' : 'bg-slate-50 border-black/10 text-slate-500'
-                            }`}
+                            className={`border-b text-[11px] ${g ? 'bg-white/20 border-white/25 text-white' : 'bg-slate-50 border-black/10 text-slate-500'
+                              }`}
                           >
                             <th className="py-2.5 px-3">Baris</th>
                             <th className="py-2.5 px-3">Nama</th>
@@ -1651,9 +1631,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     </div>
 
                     <div
-                      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
-                        g ? 'bg-white/20 border-[#ffd56b]/45' : 'bg-amber-50 border-amber-200'
-                      }`}
+                      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${g ? 'bg-white/20 border-[#ffd56b]/45' : 'bg-amber-50 border-amber-200'
+                        }`}
                     >
                       <div className={`text-xs ${g ? 'text-white' : 'text-amber-900'}`}>
                         <div className="font-bold">Total Rombongan ({bulkSummary.validRows.length} peserta)</div>
@@ -1688,7 +1667,7 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     {bulkSubmitting
                       ? 'Menyimpan Rombongan...'
                       : bulkSummary.order.isFree
-                        ? `Daftar Komunitas Gratis (${bulkSummary.validRows.length} Org)`
+                        ? `Daftar Komunitas (${bulkSummary.validRows.length} Org)`
                         : `Daftar Komunitas (${bulkSummary.validRows.length} Org) & Lihat Rekening`}
                   </span>
                 </button>
@@ -1710,11 +1689,10 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 >
                   <div className="space-y-1.5 max-w-xl">
                     <div
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest border ${
-                        g
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-widest border ${g
                           ? 'bg-white/15 border-white/35 text-white'
                           : 'bg-[#C9A227]/15 border-[#C9A227]/35 text-[#9c7811]'
-                      }`}
+                        }`}
                     >
                       <Handshake className="w-3.5 h-3.5" />
                       <span>Sponsorship</span>
@@ -1740,9 +1718,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                 </div>
 
                 <p
-                  className={`text-center text-[11px] mt-5 font-sans ${
-                    g ? 'text-slate-200/75 drop-shadow-sm' : 'text-slate-500'
-                  }`}
+                  className={`text-center text-[11px] mt-5 font-sans ${g ? 'text-slate-200/75 drop-shadow-sm' : 'text-slate-500'
+                    }`}
                 >
                   © 2026 JIWANDANA Event Organizer
                 </p>
