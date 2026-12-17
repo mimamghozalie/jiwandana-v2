@@ -40,7 +40,7 @@ function formatEventDateWib(iso?: string | null): string | null {
     minute: '2-digit',
     hour12: false,
   });
-  return `${datePart} • ${timePart} WIB`;
+  return `${datePart} - ${timePart} WIB`;
 }
 
 function formatJerseyDetail(
@@ -78,8 +78,8 @@ export function buildLatberPaidWaMessage({
   const groupUrl = (event.whatsapp_group_url || '').trim();
 
   const eventInfoLines: string[] = [];
-  if (formattedDate) eventInfoLines.push(`📅 ${formattedDate}`);
-  if (location) eventInfoLines.push(`📍 ${location}`);
+  if (formattedDate) eventInfoLines.push(`- Tanggal: ${formattedDate}`);
+  if (location) eventInfoLines.push(`- Lokasi: ${location}`);
 
   const eventInfoBlock =
     eventInfoLines.length > 0 ? `*INFO ACARA*\n${eventInfoLines.join('\n')}` : '';
@@ -103,24 +103,24 @@ export function buildLatberPaidWaMessage({
     const listLines = participants.map((p, idx) => {
       const regLabel = getLatberRuleLabel(rules, 'registration', p.registrasi_type);
       const jersey = formatJerseyDetail(p, rules);
-      const detail = jersey ? `${regLabel} • ${jersey}` : regLabel;
-      const bibText = p.no_bib ? ` — *${p.no_bib}*` : '';
+      const detail = jersey ? `${regLabel} / ${jersey}` : regLabel;
+      const bibText = p.no_bib ? ` - *${p.no_bib}*` : '';
       return `${idx + 1}. ${p.nama_lengkap}${bibText} (${detail})`;
     });
 
     const hasAnyBib = participants.some((p) => Boolean(p.no_bib));
 
     const blocks = [
-      `Halo Kak *${picName}*${communityPart} 👋`,
-      `Pembayaran pendaftaran rombongan untuk *${eventTitle}* telah kami terima dan dinyatakan *VALID / LUNAS* ✅`,
-      `• Order ID: ${payment.order_id}\n• Total Peserta: ${count} orang\n• Status: *LUNAS (Paid)*`,
+      `Halo Kak *${picName}*${communityPart},`,
+      `Pembayaran pendaftaran rombongan untuk *${eventTitle}* telah kami terima dan dinyatakan *VALID / LUNAS*.`,
+      `- Order ID: ${payment.order_id}\n- Total Peserta: ${count} orang\n- Status: *LUNAS (Paid)*`,
       `*DAFTAR PESERTA${hasAnyBib ? ' & NO. BIB' : ''}*\n${listLines.join('\n')}`,
     ];
     pushOptionalBlocks(blocks, true);
     blocks.push(
       hasAnyBib
-        ? 'Mohon teruskan info No. BIB masing-masing ke anggota rombongan. Sampai jumpa di lintasan! ⛰️🏃'
-        : 'Mohon teruskan informasi ini kepada anggota rombongan. Sampai jumpa! 🙏'
+        ? 'Mohon teruskan info No. BIB masing-masing ke anggota rombongan. Sampai jumpa di lintasan!'
+        : 'Mohon teruskan informasi ini kepada anggota rombongan. Sampai jumpa!'
     );
     blocks.push(`Salam,\n*Panitia ${eventTitle}*`);
     return blocks.join('\n\n');
@@ -136,20 +136,20 @@ export function buildLatberPaidWaMessage({
   // 2a. Khusus Jersey Only (tanpa No. BIB, tetap cantumkan link grup WA)
   if (regType === 'jersey_only') {
     const detailLines = [
-      `• Order ID: ${payment.order_id}`,
-      `• Status: *LUNAS (Paid)*`,
-      `• Paket: *${regLabel}*`,
+      `- Order ID: ${payment.order_id}`,
+      `- Status: *LUNAS (Paid)*`,
+      `- Paket: *${regLabel}*`,
     ];
-    if (jerseyDetail) detailLines.push(`• Detail Jersey: ${jerseyDetail}`);
+    if (jerseyDetail) detailLines.push(`- Detail Jersey: ${jerseyDetail}`);
 
     const blocks = [
-      `Halo *${nama}* 👋`,
-      `Pembayaran pemesanan jersey *${eventTitle}* telah kami terima dan dinyatakan *VALID / LUNAS* ✅`,
+      `Halo *${nama}*,`,
+      `Pembayaran pemesanan jersey *${eventTitle}* telah kami terima dan dinyatakan *VALID / LUNAS*.`,
       `*DETAIL PESANAN*\n${detailLines.join('\n')}`,
     ];
     pushOptionalBlocks(blocks, false);
     blocks.push(
-      'Terima kasih atas dukungannya! Informasi produksi & pengiriman/pengambilan jersey akan kami kabari selanjutnya. 🙏'
+      'Terima kasih atas dukungannya! Informasi produksi & pengiriman/pengambilan jersey akan kami kabari selanjutnya.'
     );
     blocks.push(`Salam,\n*Panitia ${eventTitle}*`);
     return blocks.join('\n\n');
@@ -159,24 +159,24 @@ export function buildLatberPaidWaMessage({
   const noBib = (p?.no_bib || '').trim();
   const namaBib = (p?.nama_bib || '').trim();
   const detailLines = [
-    `• Order ID: ${payment.order_id}`,
-    `• Status: *LUNAS (Paid)*`,
+    `- Order ID: ${payment.order_id}`,
+    `- Status: *LUNAS (Paid)*`,
   ];
-  if (noBib) detailLines.push(`• No. BIB: *${noBib}*`);
-  if (namaBib) detailLines.push(`• Nama di BIB: ${namaBib}`);
-  detailLines.push(`• Paket: ${regLabel}`);
-  if (jerseyDetail) detailLines.push(`• Jersey: ${jerseyDetail}`);
+  if (noBib) detailLines.push(`- No. BIB: *${noBib}*`);
+  if (namaBib) detailLines.push(`- Nama di BIB: ${namaBib}`);
+  detailLines.push(`- Paket: ${regLabel}`);
+  if (jerseyDetail) detailLines.push(`- Jersey: ${jerseyDetail}`);
 
   const blocks = [
-    `Halo *${nama}* 👋`,
-    `Pembayaran pendaftaran Anda untuk *${eventTitle}* telah kami terima dan dinyatakan *VALID / LUNAS* ✅`,
+    `Halo *${nama}*,`,
+    `Pembayaran pendaftaran Anda untuk *${eventTitle}* telah kami terima dan dinyatakan *VALID / LUNAS*.`,
     `*DETAIL PENDAFTARAN*\n${detailLines.join('\n')}`,
   ];
   pushOptionalBlocks(blocks, true);
   blocks.push(
     noBib
-      ? `Mohon simpan pesan ini dan tunjukkan *No. BIB (${noBib})* saat registrasi ulang di lokasi.\nSampai jumpa di lintasan! ⛰️🏃`
-      : 'Mohon simpan pesan ini untuk keperluan registrasi ulang di lokasi.\nSampai jumpa di lintasan! ⛰️🏃'
+      ? `Mohon simpan pesan ini dan tunjukkan *No. BIB (${noBib})* saat registrasi ulang di lokasi.\nSampai jumpa di lintasan!`
+      : 'Mohon simpan pesan ini untuk keperluan registrasi ulang di lokasi.\nSampai jumpa di lintasan!'
   );
   blocks.push(`Salam,\n*Panitia ${eventTitle}*`);
   return blocks.join('\n\n');
@@ -186,5 +186,5 @@ export function buildLatberWaUrl(phoneRaw: string, message?: string): string {
   const cleanPhone = normalizeWhatsapp(phoneRaw);
   if (!cleanPhone) return '';
   if (!message) return `https://wa.me/${cleanPhone}`;
-  return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
+  return `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
 }
