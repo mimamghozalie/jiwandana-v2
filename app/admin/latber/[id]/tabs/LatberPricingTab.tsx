@@ -51,12 +51,14 @@ export default function LatberPricingTab({
   };
 
   const simCalc = useMemo(() => {
+    const applyBulkDiscount = simMode === 'bulk' && event.payment_mode !== 'free';
     const item = calculateLatberItemPrice(rules, {
       registrasi_type: simRegType,
       jersey_type: simRegType === 'latber' ? null : simJerseyType,
       jersey_variant: simRegType === 'latber' ? null : simJerseyVariant || null,
       ukuran_jersey: simRegType === 'latber' ? null : simJerseySize,
       custom_jersey_size: simRegType === 'latber' || simJerseySize !== 'CUSTOM' ? null : simCustomSize,
+      registration_mode: applyBulkDiscount ? 'bulk' : 'individu',
     });
     const order = calculateLatberOrderTotals({
       mode: simMode,
@@ -96,26 +98,53 @@ export default function LatberPricingTab({
 
         {/* B. Harga Dasar Registrasi */}
         <div className="rounded-3xl bg-[#0c1829] border border-white/10 p-5 space-y-3">
-          <h3 className="font-sans text-sm font-bold text-white">1. Harga Dasar per Jenis Registrasi</h3>
+          <div>
+            <h3 className="font-sans text-sm font-bold text-white">1. Harga Dasar &amp; Diskon Kelompok per Jenis Registrasi</h3>
+            <p className="text-[11px] text-slate-400 mt-0.5">
+              Nominal <strong className="text-emerald-300">Diskon Bulk</strong> otomatis memotong biaya per peserta pada pendaftaran kelompok (min. 5 org, event non-gratis).
+            </p>
+          </div>
+          <div className="hidden sm:grid grid-cols-12 gap-2.5 px-3 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="col-span-4">Nama Paket</div>
+            <div className="col-span-3">Harga Normal (Rp)</div>
+            <div className="col-span-3 text-emerald-300">Diskon Bulk / Org (Rp)</div>
+            <div className="col-span-2 text-right">Status</div>
+          </div>
           <div className="space-y-2">
             {regRules.map((r) => (
               <div
                 key={r.item_key}
                 className="grid grid-cols-12 gap-2.5 items-center p-3 rounded-xl bg-black/30 border border-white/5"
               >
-                <div className="col-span-5 sm:col-span-5">
+                <div className="col-span-12 sm:col-span-4">
                   <input
                     value={r.label}
                     onChange={(e) => updateRule(r.rule_type, r.item_key, { label: e.target.value })}
                     className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-white font-semibold"
                   />
                 </div>
-                <div className="col-span-5 sm:col-span-5">
+                <div className="col-span-5 sm:col-span-3">
+                  <label className="sm:hidden text-[10px] text-slate-400 block mb-0.5">Harga Normal (Rp)</label>
                   <input
                     type="number"
+                    min={0}
                     value={r.amount}
-                    onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Number(e.target.value) || 0 })}
+                    onChange={(e) => updateRule(r.rule_type, r.item_key, { amount: Math.max(0, Number(e.target.value) || 0) })}
                     className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-white/10 text-[#e9c176] font-mono"
+                  />
+                </div>
+                <div className="col-span-5 sm:col-span-3">
+                  <label className="sm:hidden text-[10px] text-emerald-300 block mb-0.5">Diskon Bulk (Rp)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={r.bulk_discount ?? 0}
+                    onChange={(e) =>
+                      updateRule(r.rule_type, r.item_key, {
+                        bulk_discount: Math.max(0, Number(e.target.value) || 0),
+                      })
+                    }
+                    className="w-full px-2.5 py-1.5 rounded-lg bg-black/40 border border-emerald-500/25 text-emerald-300 font-mono"
                   />
                 </div>
                 <label className="col-span-2 flex justify-end items-center gap-1.5 cursor-pointer">
@@ -436,6 +465,12 @@ export default function LatberPricingTab({
                   <span>{formatRupiah(simCalc.item.jersey_size_fee)}</span>
                 </div>
               </>
+            )}
+            {simCalc.item.bulk_discount > 0 && (
+              <div className="flex justify-between text-emerald-300">
+                <span>Diskon Kelompok</span>
+                <span>-{formatRupiah(simCalc.item.bulk_discount)}</span>
+              </div>
             )}
             <div className="flex justify-between text-slate-300">
               <span>Biaya Admin</span>

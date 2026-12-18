@@ -28,6 +28,7 @@ export interface LatberBulkParticipantRow {
   base_amount: number;
   jersey_type_fee: number;
   jersey_size_fee: number;
+  bulk_discount: number;
   total_amount: number;
   isValid: boolean;
   errors: string[];
@@ -168,12 +169,14 @@ function getColumnValue(row: Record<string, unknown>, matchers: string[]): unkno
 
 export async function parseAndValidateLatberExcel(
   file: File,
-  rules: LatberPricingRule[]
+  rules: LatberPricingRule[],
+  options?: { applyBulkDiscount?: boolean }
 ): Promise<{
   participants: LatberBulkParticipantRow[];
   validCount: number;
   invalidCount: number;
 }> {
+  const applyBulkDiscount = options?.applyBulkDiscount !== false;
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });
   const sheetName = workbook.SheetNames[0];
@@ -217,6 +220,7 @@ export async function parseAndValidateLatberExcel(
     let base_amount = 0;
     let jersey_type_fee = 0;
     let jersey_size_fee = 0;
+    let bulk_discount = 0;
     let total_amount = 0;
     let ukuran_jersey: LatberJerseySize | null = null;
     let jersey_type: LatberJerseyType | null = null;
@@ -243,11 +247,13 @@ export async function parseAndValidateLatberExcel(
         ukuran_jersey: rawSize,
         jersey_type: rawType,
         jersey_variant: registrasi_type === 'latber' ? null : variantRaw,
+        registration_mode: applyBulkDiscount ? 'bulk' : 'individu',
       });
 
       base_amount = calc.base_amount;
       jersey_type_fee = calc.jersey_type_fee;
       jersey_size_fee = calc.jersey_size_fee;
+      bulk_discount = calc.bulk_discount;
       total_amount = calc.total_amount;
       ukuran_jersey = calc.ukuran_jersey;
       jersey_type = calc.jersey_type;
@@ -276,6 +282,7 @@ export async function parseAndValidateLatberExcel(
       base_amount,
       jersey_type_fee,
       jersey_size_fee,
+      bulk_discount,
       total_amount,
       isValid: errors.length === 0,
       errors,

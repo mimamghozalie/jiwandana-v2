@@ -39,7 +39,11 @@ export async function GET(
       success: true,
       data: {
         event: { ...eventRes.data, admin_fee: Number(eventRes.data.admin_fee) || 0 },
-        rules: (rulesRes.data || []).map((r) => ({ ...r, amount: Number(r.amount) || 0 })),
+        rules: (rulesRes.data || []).map((r) => ({
+          ...r,
+          amount: Number(r.amount) || 0,
+          bulk_discount: Number(r.bulk_discount) || 0,
+        })),
       },
     });
   } catch (err: any) {
@@ -134,6 +138,7 @@ export async function PATCH(
         item_key: r.item_key,
         label: String(r.label || r.item_key).trim(),
         amount: Number(r.amount) || 0,
+        bulk_discount: r.rule_type === 'registration' ? Math.max(0, Number(r.bulk_discount) || 0) : 0,
         is_enabled: r.is_enabled !== false,
         sort_order: typeof r.sort_order === 'number' ? r.sort_order : idx + 1,
         variants: r.rule_type === 'jersey_type' ? normalizeJerseyVariants(r.variants) : [],
@@ -166,7 +171,11 @@ export async function PATCH(
       message: 'Perubahan berhasil disimpan.',
       data: {
         event: freshEvent.data ? { ...freshEvent.data, admin_fee: Number(freshEvent.data.admin_fee) || 0 } : null,
-        rules: (freshRules.data || []).map((r) => ({ ...r, amount: Number(r.amount) || 0 })),
+        rules: (freshRules.data || []).map((r) => ({
+          ...r,
+          amount: Number(r.amount) || 0,
+          bulk_discount: Number(r.bulk_discount) || 0,
+        })),
       },
     });
   } catch (err: any) {

@@ -55,6 +55,7 @@ export interface LatberPricingRule {
   item_key: string;
   label: string;
   amount: number;
+  bulk_discount?: number;
   is_enabled: boolean;
   sort_order: number;
   variants?: LatberJerseyVariant[];
@@ -107,6 +108,7 @@ export interface LatberItemPriceBreakdown {
   base_amount: number;
   jersey_type_fee: number;
   jersey_size_fee: number;
+  bulk_discount: number;
   total_amount: number;
   includes_latber: boolean;
   includes_jersey: boolean;
@@ -114,18 +116,18 @@ export interface LatberItemPriceBreakdown {
 }
 
 export const DEFAULT_LATBER_PRICING_RULES: Omit<LatberPricingRule, 'id' | 'latber_event_id'>[] = [
-  { rule_type: 'registration', item_key: 'latber', label: 'Latber', amount: 50000, is_enabled: true, sort_order: 1 },
-  { rule_type: 'registration', item_key: 'jersey_only', label: 'Jersey Only', amount: 150000, is_enabled: true, sort_order: 2 },
-  { rule_type: 'registration', item_key: 'latber_jersey', label: 'Latber + Jersey', amount: 185000, is_enabled: true, sort_order: 3 },
-  { rule_type: 'jersey_type', item_key: 'short_sleeve', label: 'Short Sleeve', amount: 0, is_enabled: true, sort_order: 1 },
-  { rule_type: 'jersey_type', item_key: 'long_sleeve', label: 'Long Sleeve', amount: 20000, is_enabled: true, sort_order: 2 },
-  { rule_type: 'jersey_type', item_key: 'singlet', label: 'Singlet', amount: 0, is_enabled: true, sort_order: 3 },
-  { rule_type: 'jersey_size', item_key: 'XS', label: 'XS', amount: 0, is_enabled: true, sort_order: 1 },
-  { rule_type: 'jersey_size', item_key: 'S', label: 'S', amount: 0, is_enabled: true, sort_order: 2 },
-  { rule_type: 'jersey_size', item_key: 'M', label: 'M', amount: 0, is_enabled: true, sort_order: 3 },
-  { rule_type: 'jersey_size', item_key: 'L', label: 'L', amount: 0, is_enabled: true, sort_order: 4 },
-  { rule_type: 'jersey_size', item_key: 'XL', label: 'XL', amount: 0, is_enabled: true, sort_order: 5 },
-  { rule_type: 'jersey_size', item_key: 'CUSTOM', label: 'Custom (XXL-10XL)', amount: 5000, is_enabled: true, sort_order: 6 },
+  { rule_type: 'registration', item_key: 'latber', label: 'Latber', amount: 50000, bulk_discount: 10000, is_enabled: true, sort_order: 1 },
+  { rule_type: 'registration', item_key: 'jersey_only', label: 'Jersey Only', amount: 150000, bulk_discount: 0, is_enabled: true, sort_order: 2 },
+  { rule_type: 'registration', item_key: 'latber_jersey', label: 'Latber + Jersey', amount: 185000, bulk_discount: 5000, is_enabled: true, sort_order: 3 },
+  { rule_type: 'jersey_type', item_key: 'short_sleeve', label: 'Short Sleeve', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 1 },
+  { rule_type: 'jersey_type', item_key: 'long_sleeve', label: 'Long Sleeve', amount: 20000, bulk_discount: 0, is_enabled: true, sort_order: 2 },
+  { rule_type: 'jersey_type', item_key: 'singlet', label: 'Singlet', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 3 },
+  { rule_type: 'jersey_size', item_key: 'XS', label: 'XS', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 1 },
+  { rule_type: 'jersey_size', item_key: 'S', label: 'S', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 2 },
+  { rule_type: 'jersey_size', item_key: 'M', label: 'M', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 3 },
+  { rule_type: 'jersey_size', item_key: 'L', label: 'L', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 4 },
+  { rule_type: 'jersey_size', item_key: 'XL', label: 'XL', amount: 0, bulk_discount: 0, is_enabled: true, sort_order: 5 },
+  { rule_type: 'jersey_size', item_key: 'CUSTOM', label: 'Custom (XXL-10XL)', amount: 5000, bulk_discount: 0, is_enabled: true, sort_order: 6 },
 ];
 
 export const LATBER_STANDARD_SIZES = ['XS', 'S', 'M', 'L', 'XL'] as const;
@@ -426,6 +428,7 @@ export function calculateLatberItemPrice(
     custom_jersey_size?: string | null;
     jersey_type?: LatberJerseyType | string | null;
     jersey_variant?: string | null;
+    registration_mode?: 'individu' | 'bulk';
   }
 ): LatberItemPriceBreakdown {
   const errors: string[] = [];
@@ -438,10 +441,16 @@ export function calculateLatberItemPrice(
   }
 
   const baseAmount = regRule ? Number(regRule.amount) || 0 : 0;
+  const rawBulkDiscount =
+    input.registration_mode === 'bulk' && regRule
+      ? Math.max(0, Number(regRule.bulk_discount) || 0)
+      : 0;
   const includesLatber = registrasiIncludesLatber(input.registrasi_type);
   const includesJersey = registrasiIncludesJersey(input.registrasi_type);
 
   if (!includesJersey) {
+    const grossAmount = Math.max(0, baseAmount);
+    const bulkDiscount = Math.min(grossAmount, rawBulkDiscount);
     return {
       registrasi_type: input.registrasi_type,
       ukuran_jersey: null,
@@ -450,7 +459,8 @@ export function calculateLatberItemPrice(
       base_amount: baseAmount,
       jersey_type_fee: 0,
       jersey_size_fee: 0,
-      total_amount: Math.max(0, baseAmount),
+      bulk_discount: bulkDiscount,
+      total_amount: Math.max(0, grossAmount - bulkDiscount),
       includes_latber: includesLatber,
       includes_jersey: false,
       errors,
@@ -523,7 +533,9 @@ export function calculateLatberItemPrice(
   }
 
   const jerseyTypeFee = typeRule ? Number(typeRule.amount) || 0 : 0;
-  const totalAmount = Math.max(0, baseAmount + jerseyTypeFee + jerseySizeFee);
+  const grossAmount = Math.max(0, baseAmount + jerseyTypeFee + jerseySizeFee);
+  const bulkDiscount = Math.min(grossAmount, rawBulkDiscount);
+  const totalAmount = Math.max(0, grossAmount - bulkDiscount);
 
   return {
     registrasi_type: input.registrasi_type,
@@ -533,6 +545,7 @@ export function calculateLatberItemPrice(
     base_amount: baseAmount,
     jersey_type_fee: jerseyTypeFee,
     jersey_size_fee: jerseySizeFee,
+    bulk_discount: bulkDiscount,
     total_amount: totalAmount,
     includes_latber: includesLatber,
     includes_jersey: true,

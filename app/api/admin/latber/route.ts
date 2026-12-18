@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
 
       const { data: srcRules } = await supabase
         .from('latber_pricing_rules')
-        .select('rule_type, item_key, label, amount, is_enabled, sort_order, variants')
+        .select('rule_type, item_key, label, amount, bulk_discount, is_enabled, sort_order, variants')
         .eq('latber_event_id', sourceId);
 
       const rulesToInsert = (srcRules && srcRules.length > 0 ? srcRules : DEFAULT_LATBER_PRICING_RULES).map(
@@ -153,6 +153,7 @@ export async function POST(request: NextRequest) {
           item_key: r.item_key,
           label: r.label,
           amount: Number(r.amount) || 0,
+          bulk_discount: r.rule_type === 'registration' ? Math.max(0, Number(r.bulk_discount) || 0) : 0,
           is_enabled: r.is_enabled,
           sort_order: r.sort_order,
           variants: Array.isArray(r.variants) ? r.variants : [],

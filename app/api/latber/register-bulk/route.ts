@@ -100,12 +100,14 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: false, message: `Baris #${rowNum} (${cleanName}): Paket registrasi tidak valid.` }, { status: 400 });
       }
 
+      const applyBulkDiscount = event.payment_mode !== 'free';
       const calc = calculateLatberItemPrice(rules, {
         registrasi_type: cleanRegType,
         ukuran_jersey: cleanRegType === 'latber' ? null : p.ukuran_jersey,
         custom_jersey_size: cleanRegType === 'latber' ? null : p.custom_jersey_size,
         jersey_type: cleanRegType === 'latber' ? null : p.jersey_type,
         jersey_variant: cleanRegType === 'latber' ? null : p.jersey_variant,
+        registration_mode: applyBulkDiscount ? 'bulk' : 'individu',
       });
 
       if (calc.errors.length > 0) {
@@ -136,6 +138,7 @@ export async function POST(request: NextRequest) {
         base_amount: calc.base_amount,
         jersey_type_fee: calc.jersey_type_fee,
         jersey_size_fee: calc.jersey_size_fee,
+        bulk_discount: calc.bulk_discount,
         total_amount: calc.total_amount,
       });
     }

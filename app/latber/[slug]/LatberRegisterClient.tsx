@@ -373,7 +373,9 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
     setSubmitErr(null);
     setBulkFileName(file.name);
     try {
-      const parsed = await parseAndValidateLatberExcel(file, rules);
+      const parsed = await parseAndValidateLatberExcel(file, rules, {
+        applyBulkDiscount: event?.payment_mode !== 'free',
+      });
       setBulkRows(parsed.participants);
       if (parsed.participants.length === 0) {
         setBulkParseErr('File Excel tidak berisi baris peserta (selain contoh).');
@@ -394,6 +396,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       (r) => r.registrasi_type === 'jersey_only' || r.registrasi_type === 'latber_jersey'
     ).length;
     const subtotal = validRows.reduce((sum, r) => sum + r.total_amount, 0);
+    const totalDiscount = validRows.reduce((sum, r) => sum + (Number(r.bulk_discount) || 0), 0);
+    const grossSubtotal = subtotal + totalDiscount;
     const order = calculateLatberOrderTotals({
       mode: 'bulk',
       eventPaymentMode: event?.payment_mode || 'manual_transfer',
@@ -414,6 +418,8 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
       invalidRows,
       neededLatber,
       neededJersey,
+      grossSubtotal,
+      totalDiscount,
       order,
       quotaLatberExceeded,
       quotaJerseyExceeded,
@@ -1444,8 +1450,29 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                       Pendaftaran Komunitas / Bulk (Minimal {LATBER_BULK_MIN_PARTICIPANTS} Orang)
                     </h2>
                     <p className={`text-xs ${ui.hint}`}>
-                      1 transaksi pembayaran untuk seluruh anggota rombongan.{' '}
+                      1 transaksi pembayaran untuk seluruh anggota rombongan • Biaya admin <strong className={g ? 'text-emerald-200' : 'text-emerald-700'}>Rp 0</strong>.
                     </p>
+                    {event.payment_mode !== 'free' && (() => {
+                      const discountRules = regRules.filter((r) => (Number(r.bulk_discount) || 0) > 0);
+                      if (discountRules.length === 0) return null;
+                      return (
+                        <div className="flex flex-wrap gap-1.5 pt-2">
+                          {discountRules.map((r) => (
+                            <span
+                              key={r.item_key}
+                              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
+                                g
+                                  ? 'bg-emerald-500/25 border-emerald-300/45 text-emerald-100'
+                                  : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                              }`}
+                            >
+                              <span>Diskon {r.label}:</span>
+                              <span className="font-mono">-{formatRupiah(Number(r.bulk_discount) || 0)}/org</span>
+                            </span>
+                          ))}
+                        </div>
+                      );
+                    })()}
                   </div>
                   <button
                     type="button"
@@ -1614,7 +1641,23 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                                     : '-'}
                               </td>
                               <td className={`py-2.5 px-3 text-right font-mono font-bold ${ui.moneyText}`}>
-                                {row.isValid ? formatRupiah(row.total_amount) : '-'}
+                                {row.isValid ? (
+                                  <div className="inline-flex flex-col items-end gap-0.5">
+                                    {row.bulk_discount > 0 && (
+                                      <div className="flex items-center gap-1 text-[10px] font-normal">
+                                        <span className={`line-through ${ui.hint}`}>
+                                          {formatRupiah(row.total_amount + row.bulk_discount)}
+                                        </span>
+                                        <span className={g ? 'text-emerald-200 font-bold' : 'text-emerald-700 font-bold'}>
+                                          -{formatRupiah(row.bulk_discount)}
+                                        </span>
+                                      </div>
+                                    )}
+                                    <span>{formatRupiah(row.total_amount)}</span>
+                                  </div>
+                                ) : (
+                                  '-'
+                                )}
                               </td>
                               <td className="py-2.5 px-3">
                                 {row.isValid ? (
@@ -1634,11 +1677,21 @@ export default function LatberRegisterClient({ slug }: { slug: string }) {
                     </div>
 
                     <div
-                      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${g ? 'bg-white/20 border-[#ffd56b]/45' : 'bg-amber-50 border-amber-200'
+                      className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${g ? 'bg-white/20 border-[#ffd56b]/45' : 'bg-amber-50 border-amber-200'
                         }`}
                     >
-                      <div className={`text-xs ${g ? 'text-white' : 'text-amber-900'}`}>
+                      <div className={`text-xs space-y-1 ${g ? 'text-white' : 'text-amber-900'}`}>
                         <div className="font-bold">Total Rombongan ({bulkSummary.validRows.length} peserta)</div>
+                        {bulkSummary.totalDiscount > 0 && (
+                          <div className="text-[11px] font-mono flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span className={ui.mutedText}>
+                              Subtotal Normal: {formatRupiah(bulkSummary.grossSubtotal)}
+                            </span>
+                            <span className={`font-bold ${g ? 'text-emerald-200' : 'text-emerald-700'}`}>
+                              Diskon Kelompok: -{formatRupiah(bulkSummary.totalDiscount)}
+                            </span>
+                          </div>
+                        )}
                         <div className={`text-[11px] font-semibold ${g ? 'text-emerald-200' : 'text-emerald-700'}`}>
                           Biaya admin mode Bulk: Rp 0
                         </div>

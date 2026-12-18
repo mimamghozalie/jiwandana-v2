@@ -107,6 +107,10 @@ export async function fetchLatberEventBySlug(slug: string): Promise<{
       ...event,
       admin_fee: Number(event.admin_fee) || 0,
     } as LatberEventRecord,
-    rules: (rules || []).map((r) => ({ ...r, amount: Number(r.amount) || 0 })) as LatberPricingRule[],
+    rules: (rules || []).map((r) => ({
+      ...r,
+      amount: Number(r.amount) || 0,
+      bulk_discount: Number(r.bulk_discount) || 0,
+    })) as LatberPricingRule[],
   };
 }

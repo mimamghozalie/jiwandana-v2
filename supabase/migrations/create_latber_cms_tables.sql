@@ -50,6 +50,7 @@ CREATE TABLE IF NOT EXISTS public.latber_pricing_rules (
   item_key VARCHAR(50) NOT NULL,
   label VARCHAR(100) NOT NULL,
   amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  bulk_discount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   is_enabled BOOLEAN NOT NULL DEFAULT true,
   sort_order INT NOT NULL DEFAULT 0,
   variants JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -114,6 +115,7 @@ CREATE TABLE IF NOT EXISTS public.latber_registrations (
   base_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   jersey_type_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,
   jersey_size_fee NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  bulk_discount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   total_amount NUMERIC(12, 2) NOT NULL DEFAULT 0,
   payment_status VARCHAR(30) NOT NULL DEFAULT 'pending'
     CHECK (payment_status IN ('pending', 'waiting_verification', 'paid', 'rejected', 'free', 'expired', 'cancelled')),
@@ -197,23 +199,23 @@ VALUES (
 )
 ON CONFLICT (slug) DO NOTHING;
 
-INSERT INTO public.latber_pricing_rules (latber_event_id, rule_type, item_key, label, amount, is_enabled, sort_order)
-SELECT e.id, r.rule_type, r.item_key, r.label, r.amount, true, r.sort_order
+INSERT INTO public.latber_pricing_rules (latber_event_id, rule_type, item_key, label, amount, bulk_discount, is_enabled, sort_order)
+SELECT e.id, r.rule_type, r.item_key, r.label, r.amount, r.bulk_discount, true, r.sort_order
 FROM public.latber_events e
 CROSS JOIN (
   VALUES
-    ('registration', 'latber', 'Latber', 50000, 1),
-    ('registration', 'jersey_only', 'Jersey Only', 150000, 2),
-    ('registration', 'latber_jersey', 'Latber + Jersey', 185000, 3),
-    ('jersey_type', 'short_sleeve', 'Short Sleeve', 0, 1),
-    ('jersey_type', 'long_sleeve', 'Long Sleeve', 20000, 2),
-    ('jersey_type', 'singlet', 'Singlet', 0, 3),
-    ('jersey_size', 'XS', 'XS', 0, 1),
-    ('jersey_size', 'S', 'S', 0, 2),
-    ('jersey_size', 'M', 'M', 0, 3),
-    ('jersey_size', 'L', 'L', 0, 4),
-    ('jersey_size', 'XL', 'XL', 0, 5),
-    ('jersey_size', 'CUSTOM', 'Custom (XXL-10XL)', 5000, 6)
-) AS r(rule_type, item_key, label, amount, sort_order)
+    ('registration', 'latber', 'Latber', 50000, 10000, 1),
+    ('registration', 'jersey_only', 'Jersey Only', 150000, 0, 2),
+    ('registration', 'latber_jersey', 'Latber + Jersey', 185000, 5000, 3),
+    ('jersey_type', 'short_sleeve', 'Short Sleeve', 0, 0, 1),
+    ('jersey_type', 'long_sleeve', 'Long Sleeve', 20000, 0, 2),
+    ('jersey_type', 'singlet', 'Singlet', 0, 0, 3),
+    ('jersey_size', 'XS', 'XS', 0, 0, 1),
+    ('jersey_size', 'S', 'S', 0, 0, 2),
+    ('jersey_size', 'M', 'M', 0, 0, 3),
+    ('jersey_size', 'L', 'L', 0, 0, 4),
+    ('jersey_size', 'XL', 'XL', 0, 0, 5),
+    ('jersey_size', 'CUSTOM', 'Custom (XXL-10XL)', 5000, 0, 6)
+) AS r(rule_type, item_key, label, amount, bulk_discount, sort_order)
 WHERE e.slug = 'latber-pawitra-1'
 ON CONFLICT (latber_event_id, rule_type, item_key) DO NOTHING;
